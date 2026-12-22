@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "buildCommand": "npm run build",
+  "installCommand": "npm install",
+  "outputDirectory": "client/dist",
+  "functions": {
+    "api/**/*.js": {
+      "regions": ["bom1"],
+      "maxDuration": 60
+    }
+  }
+}

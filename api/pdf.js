@@ -69,7 +69,8 @@ function chartDiamond(doc,title,data,number){
   houses.forEach(([n,xx,yy])=>doc.text(n,xx,yy,{width:35,align:"center"}));
   doc.fillColor(PURPLE).font("Helvetica-Bold").fontSize(10).text("OM",x+s/2-10,y+s/2-8,{width:20,align:"center"});
   doc.fillColor(MUTED).font("Helvetica").fontSize(8).text("Provider calculation data is preserved below. Verify sign/house mapping before using this diagram for interpretation.",M,y+s+22,{width:490});
-  doc.y=y+s+52;\n  panel(doc,"CHART DATA", "The diagram shows the 12-house framework. Planetary placements and interpretation are listed in the following report sections.", { height: 65 });
+  doc.y=y+s+52;
+  panel(doc,"CHART DATA", "The diagram shows the 12-house framework. Planetary placements and interpretation are listed in the following report sections.", { height: 65 });
 }
 function makePdf(report) {
   return new Promise((resolve,reject)=>{

@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3, Download,
-  FileText, Globe2, KeyRound, Languages, LogOut, MapPin, Plus, RefreshCw,
+  FileText, KeyRound, Languages, LogOut, MapPin, Plus, RefreshCw,
   ShieldCheck, Sparkles, Stars, UserRound, X
 } from "lucide-react";
 
@@ -15,12 +15,11 @@ type Report = ReportRow & {
 };
 type BirthForm = {
   name: string; dob: string; time: string; place: string;
-  latitude: string; longitude: string; timezone: string;
   reportType: string; language: string;
 };
 const emptyForm: BirthForm = {
-  name: "", dob: "", time: "", place: "", latitude: "", longitude: "",
-  timezone: "5.5", reportType: "Complete birth chart", language: "English"
+  name: "", dob: "", time: "", place: "",
+  reportType: "Complete birth chart", language: "English"
 };
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(url, { credentials: "same-origin", ...options,
@@ -185,13 +184,10 @@ export default function App() {
             <div className="field full-field"><label>Full name</label><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Name on the report" required maxLength={100}/></div>
             <div className="field"><label>Date of birth</label><div className="input-icon"><CalendarDays size={15}/><input type="date" value={form.dob} onChange={e=>setForm({...form,dob:e.target.value})} required/></div></div>
             <div className="field"><label>Time of birth (local)</label><div className="input-icon"><Clock3 size={15}/><input type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})} required/></div></div>
-            <div className="field full-field"><label>Birthplace</label><div className="input-icon"><MapPin size={15}/><input value={form.place} onChange={e=>setForm({...form,place:e.target.value})} placeholder="City, region, country" required maxLength={120}/></div></div>
-            <div className="field"><label>Latitude</label><input type="number" step="any" value={form.latitude} onChange={e=>setForm({...form,latitude:e.target.value})} placeholder="e.g. 19.0760" required/></div>
-            <div className="field"><label>Longitude</label><input type="number" step="any" value={form.longitude} onChange={e=>setForm({...form,longitude:e.target.value})} placeholder="e.g. 72.8777" required/></div>
-            <div className="field"><label>UTC offset (hours)</label><input type="number" step="0.25" min="-14" max="14" value={form.timezone} onChange={e=>setForm({...form,timezone:e.target.value})} required/></div>
+            <div className="field full-field"><label>Birthplace</label><div className="input-icon"><MapPin size={15}/><input value={form.place} onChange={e=>setForm({...form,place:e.target.value})} placeholder="City, state/region, country" required maxLength={120}/></div></div>
             <div className="field"><label>Report language</label><select value={form.language} onChange={e=>setForm({...form,language:e.target.value})}><option>English</option><option>Hindi</option><option>Gujarati</option></select></div>
             <div className="field full-field"><label>Report type</label><select value={form.reportType} onChange={e=>setForm({...form,reportType:e.target.value})}><option>Complete birth chart</option><option>Birth chart overview</option><option>Career insights</option><option>Marriage and relationships</option><option>Annual overview</option></select></div>
-            <div className="coordinate-hint"><Globe2 size={14}/> Enter coordinates and UTC offset for the birthplace. India uses UTC +5.5.</div>
+            <div className="coordinate-hint">Coordinates and UTC offset are resolved automatically from the birthplace and date of birth. Enter city, state/region and country for accurate matching.</div>
             <button className="primary full generate-btn" type="submit" disabled={creating}>{creating ? <><span className="spinner"/>Calculating D1, D9 & Dasha…</> : <><Sparkles size={16}/>Generate astrology report <ChevronRight size={16}/></>}</button>
             <p className="privacy-note"><ShieldCheck size={13}/> Birth details and reports are stored in private, access-controlled storage.</p>
           </form>
@@ -205,7 +201,7 @@ export default function App() {
           {loadingReport && <div className="loading-inline">Opening report…</div>}
           {selected && <div className="detail-card">
             <div className="detail-top"><div><p className="eyebrow">SELECTED REPORT</p><h4>{selected.profile.name}</h4><small>{selected.id} · {selected.language}</small></div><button className="close-detail" onClick={()=>setSelected(null)}><X size={16}/></button></div>
-            <div className="detail-meta"><span><CalendarDays size={13}/>{selected.profile.dob}</span><span><MapPin size={13}/>{selected.profile.place}</span></div>
+            <div className="detail-meta"><span><CalendarDays size={13}/>{selected.profile.dob}</span><span><MapPin size={13}/>{selected.profile.resolvedPlace || selected.profile.place}</span></div>
             <div className="chart-highlights">
               <div><b>D1</b><span>Rashi chart</span></div><div><b>D9</b><span>Navamsha</span></div><div><b>V</b><span>Vimshottari</span></div>
             </div>

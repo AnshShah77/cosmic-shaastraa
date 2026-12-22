@@ -12,6 +12,8 @@ type ReportRow = {
 type Report = ReportRow & {
   profile: { name: string; dob: string; time: string; place: string; latitude: number; longitude: number; timezone: number; resolvedPlace?: string; timezoneName?: string };
   chart: { rasi: unknown; navamsha: unknown; dasha: unknown; calculation: Record<string, string> };
+  interpretation?: Record<string, unknown> | null;
+  generationStatus?: string;
 };
 type BirthForm = {
   name: string; dob: string; time: string; place: string;
@@ -41,6 +43,7 @@ export default function App() {
   const [selected, setSelected] = useState<Report | null>(null);
   const [form, setForm] = useState<BirthForm>(emptyForm);
   const [creating, setCreating] = useState(false);
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [loadingReport, setLoadingReport] = useState(false);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
@@ -92,13 +95,24 @@ export default function App() {
     event.preventDefault(); setCreating(true); setError(""); setToast("");
     try {
       const data = await request<{report: ReportRow}>("/api/reports", { method: "POST", body: JSON.stringify(form) });
-      setToast("Chart calculated and report saved.");
+      setToast("Chart calculated and AI interpretation generated.");
       setForm(emptyForm);
       await loadReports();
       await loadReport(data.report.id);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not generate the report."); }
     finally { setCreating(false); }
   }
+  async function generateAiReport() {
+    if (!selected) return;
+    setGeneratingAi(true); setError(""); setToast("");
+    try {
+      await request("/api/generate", { method: "POST", body: JSON.stringify({ id: selected.id }) });
+      await loadReport(selected.id);
+      setToast("Gemini interpretation generated. Review the report before approval.");
+    } catch (e) { setError(e instanceof Error ? e.message : "AI report generation failed."); }
+    finally { setGeneratingAi(false); }
+  }
+
   async function downloadPdf() {
     if (!selected) return;
     setError(""); setToast("");
@@ -205,7 +219,7 @@ export default function App() {
             <div className="chart-highlights">
               <div><b>D1</b><span>Rashi chart</span></div><div><b>D9</b><span>Navamsha</span></div><div><b>V</b><span>Vimshottari</span></div>
             </div>
-            <div className="detail-actions"><button className="secondary-btn" onClick={downloadPdf}><Download size={15}/>Download PDF</button>
+            <div className="detail-actions">{!selected.interpretation && <button className="secondary-btn" onClick={generateAiReport} disabled={generatingAi}><Sparkles size={15}/>{generatingAi ? "Generating with Gemini…" : "Generate AI interpretation"}</button>}<button className="secondary-btn" onClick={downloadPdf}><Download size={15}/>Download PDF</button>
               {selected.status !== "Approved" && <button className="approve-btn" onClick={approveReport}><CheckCircle2 size={15}/>Approve</button>}
             </div>
             <details className="raw-data"><summary>View calculated chart data</summary><h5>D1 · Rashi</h5><pre>{JSON.stringify(selected.chart.rasi,null,2)}</pre><h5>D9 · Navamsha</h5><pre>{JSON.stringify(selected.chart.navamsha,null,2)}</pre><h5>Vimshottari Dasha</h5><pre>{JSON.stringify(selected.chart.dasha,null,2)}</pre></details>

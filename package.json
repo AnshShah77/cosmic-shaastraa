@@ -6,9 +6,7 @@
     "client"
   ],
   "scripts": {
-    "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:client": "npm --workspace client run dev",
-    "dev:server": "npm --workspace server run dev",
+    "dev": "npm --workspace client run dev",
     "build": "npm --workspace client run build",
     "typecheck": "npm --workspace client run typecheck"
   },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BookOpen, ChartNoAxesCombined, FileText, Languages, Plus, Settings, Sparkles, UserRound } from "lucide-react";
 
 type Report = {
@@ -18,14 +18,6 @@ const initialReports: Report[] = [
 
 export default function App() {
   const [reports, setReports] = useState(initialReports);
-  const [apiStatus, setApiStatus] = useState("Checking");
-
-  useEffect(() => {
-    fetch("/api/health").then(r => r.json())
-      .then((data: { status: string }) => setApiStatus(data.status === "ok" ? "Connected" : "Unavailable"))
-      .catch(() => setApiStatus("Unavailable"));
-  }, []);
-
   function createDemoReport() {
     setReports(items => [{
       id: `CS-${1004 + items.length - initialReports.length}`,
@@ -53,7 +45,7 @@ export default function App() {
     <main id="overview">
       <header className="topbar">
         <div><small>ADMIN CONSOLE</small><h1>Overview</h1></div>
-        <div className="top-actions"><span className="api-state"><i className={apiStatus === "Connected" ? "online" : ""}/>API {apiStatus}</span><span className="avatar">A</span></div>
+        <div className="top-actions"><span className="api-state"><i/>Demo frontend · API not connected</span><span className="avatar">A</span></div>
       </header>
       <section className="hero">
         <div className="hero-copy">

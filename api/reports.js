@@ -1,0 +1,53 @@
+import { isAdmin } from "../lib/auth.js";
+import { calculateCharts } from "../lib/navamsha.js";
+import { listReports, saveReport } from "../lib/store.js";
+import { randomUUID } from "node:crypto";
+
+function fail(res, status, message) { return res.status(status).json({ error: message }); }
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isAdmin(req)) return fail(res, 401, "Please sign in again.");
+  if (req.method === "GET") {
+    try {
+      const reports = await listReports();
+      return res.status(200).json({ reports: reports.map(r => ({
+        id: r.id, name: r.profile.name, place: r.profile.place, reportType: r.reportType,
+        language: r.language, status: r.status, createdAt: r.createdAt
+      })) });
+    } catch (error) { return fail(res, 500, "Could not load saved reports. Check private storage configuration."); }
+  }
+  if (req.method !== "POST") return fail(res, 405, "Method not allowed");
+  try {
+    const body = req.body || {};
+    const name = String(body.name || "").trim();
+    const place = String(body.place || "").trim();
+    const dob = String(body.dob || "");
+    const time = String(body.time || "");
+    const lat = Number(body.latitude);
+    const lon = Number(body.longitude);
+    const timezone = Number(body.timezone);
+    if (!name || name.length > 100 || !place || place.length > 120 || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !/^\d{2}:\d{2}$/.test(time))
+      return fail(res, 400, "Enter a valid name, birth date, birth time and birthplace.");
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180 || !Number.isFinite(timezone) || timezone < -14 || timezone > 14)
+      return fail(res, 400, "Latitude, longitude or UTC offset is invalid.");
+    const [year, month, date] = dob.split("-").map(Number);
+    const [hours, minutes] = time.split(":").map(Number);
+    const birth = { year, month, date, hours, minutes, seconds: 0, latitude: lat, longitude: lon, timezone };
+    const chart = await calculateCharts(birth);
+    const id = "CS-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + randomUUID().slice(0, 8).toUpperCase();
+    const report = {
+      id, profile: { name, dob, time, place, latitude: lat, longitude: lon, timezone },
+      reportType: String(body.reportType || "Birth chart overview"),
+      language: ["English", "Hindi", "Gujarati"].includes(body.language) ? body.language : "English",
+      status: "Ready for review", createdAt: new Date().toISOString(), chart
+    };
+    await saveReport(report);
+    return res.status(201).json({ report: {
+      id: report.id, name, place, reportType: report.reportType, language: report.language,
+      status: report.status, createdAt: report.createdAt
+    }});
+  } catch (error) {
+    const status = error.status === 401 || error.status === 403 ? 502 : 502;
+    return fail(res, status, error.message || "Chart calculation failed. Please retry.");
+  }
+}

@@ -1,4 +1,4 @@
-import PDFDocument from "pdfkit";
+import { PDFDocument } from "pdfkit";
 import { isAdmin } from "../lib/auth.js";
 import { readReport } from "../lib/store.js";
 
@@ -57,13 +57,22 @@ function chartDiamond(doc,title,data,number){
   const houses=[["1",x+s/2,y+22],["2",x+72,y+85],["3",x+25,y+s/2-8],["4",x+72,y+s-105],["5",x+s/2,y+s-43],["6",x+s-110,y+s-105],["7",x+s-38,y+s/2-8],["8",x+s-110,y+85],["9",x+s/2,y+125],["10",x+s-110,y+s/2+40],["11",x+s/2,y+s-125],["12",x+72,y+s/2+40]];
   doc.font("Helvetica-Bold").fontSize(9).fillColor(GOLD);
   houses.forEach(([n,xx,yy])=>doc.text(n,xx,yy,{width:35,align:"center"}));
-  doc.fillColor(PURPLE).font("Helvetica-Bold").fontSize(10).text("ॐ",x+s/2-10,y+s/2-8,{width:20,align:"center"});
+  doc.fillColor(PURPLE).font("Helvetica-Bold").fontSize(10).text("OM",x+s/2-10,y+s/2-8,{width:20,align:"center"});
   doc.fillColor(MUTED).font("Helvetica").fontSize(8).text("Provider calculation data is preserved below. Verify sign/house mapping before using this diagram for interpretation.",M,y+s+22,{width:490});
   doc.y=y+s+52; jsonBlock(doc,"RAW PROVIDER OUTPUT",data,3500);
 }
 function makePdf(report) {
   return new Promise((resolve,reject)=>{
     const doc=new PDFDocument({size:"A4",margin:M,autoFirstPage:true,bufferPages:true,info:{Title:"Cosmic Shaastra Vedic Astrology Report",Author:"Cosmic Shaastra"}});
+    // PDFKit's standard Helvetica fonts are WinAnsi-only. Normalize user/provider text
+    // so a non-Latin symbol cannot crash an otherwise valid PDF download.
+    const writeText = doc.text.bind(doc);
+    doc.text = (value, ...args) => writeText(
+      typeof value === "string"
+        ? value.normalize("NFKD").replace(/\\p{M}/gu, "").replace(/[^\\x20-\\x7E\\u00A0-\\u00FF\\r\\n\\t]/g, " ")
+        : value,
+      ...args
+    );
     const chunks=[]; doc.on("data",c=>chunks.push(c)); doc.on("end",()=>resolve(Buffer.concat(chunks))); doc.on("error",reject);
     const p=report.profile, chart=report.chart||{};
     doc.save().fillColor(NAVY).rect(0,0,W,H).fill();
@@ -78,13 +87,15 @@ function makePdf(report) {
     doc.text(p.place,M,518,{align:"center"});
     doc.fillColor("#d7c9de").fontSize(8).text("D1 RASHI · D9 NAVAMSHA · VIMSHOTTARI DASHA",M,680,{align:"center"});
     doc.fillColor("#b8a9c4").fontSize(7).text("REPORT ID "+report.id,M,735,{align:"center"});
-    page(doc,"1. CLIENT & BIRTH PROFILE","Birth information used for the chart calculation. Confirm the exact local birth time and coordinates.",2);
+    page(doc,"1. CLIENT & BIRTH PROFILE","Birth information used for the chart calculation. Confirm the exact local birth time and resolved birthplace.",2);
     table(doc,["BIRTH DETAIL","INFORMATION"],[
-      ["Client name",p.name],["Date of birth",p.dob],["Birth time (local)",p.time],["Birth place",p.place],
-      ["Latitude / Longitude",p.latitude+", "+p.longitude],["UTC offset (hours)",p.timezone],
+      ["Client name",p.name],["Date of birth",p.dob],["Birth time (local)",p.time],["Birth place entered",p.place],
+      ["Resolved location",p.resolvedPlace || p.place],
+      ["Latitude / Longitude",Number.isFinite(p.latitude) && Number.isFinite(p.longitude) ? p.latitude+", "+p.longitude : "Not recorded"],
+      ["Time zone",p.timezoneName || "Previously supplied UTC offset"],["UTC offset (hours)",p.timezone],
       ["Ayanamsha","Lahiri / Chitrapaksha"],["Calculation provider","Navamsha API"]
     ],[160,340]);
-    panel(doc,"CALCULATION NOTE","The chart is calculated from the supplied birth date, local time, coordinates and UTC offset. If the time or location is uncertain, divisional charts and timing periods may change.",{height:82});
+    panel(doc,"CALCULATION NOTE","The chart is calculated from the supplied birth date and local time, with coordinates and the historical UTC offset resolved from the birthplace. If the time or location is uncertain, divisional charts and timing periods may change.",{height:82});
     chartDiamond(doc,"2. LAGNA CHART (D1)",chart.rasi,3);
     chartDiamond(doc,"3. NAVAMSHA CHART (D9)",chart.navamsha,4);
     page(doc,"4. PLANETARY POSITION & CONDITION","Planetary placements returned by the calculation provider.",5);

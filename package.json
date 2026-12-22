@@ -2,7 +2,9 @@
   "name": "cosmic-shaastra",
   "version": "0.2.0",
   "private": true,
-  "workspaces": ["client", "server"],
+  "workspaces": [
+    "client"
+  ],
   "scripts": {
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
     "dev:client": "npm --workspace client run dev",
@@ -14,6 +16,10 @@
     "@vercel/blob": "^3.0.0",
     "pdfkit": "^0.21.0"
   },
-  "devDependencies": { "concurrently": "^9.1.2" },
-  "engines": { "node": ">=22" }
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }

@@ -10,7 +10,7 @@ type ReportRow = {
   language: string; status: "Draft" | "Ready for review" | "Approved"; createdAt: string;
 };
 type Report = ReportRow & {
-  profile: { name: string; dob: string; time: string; place: string; latitude: number; longitude: number; timezone: number };
+  profile: { name: string; dob: string; time: string; place: string; latitude: number; longitude: number; timezone: number; resolvedPlace?: string; timezoneName?: string };
   chart: { rasi: unknown; navamsha: unknown; dasha: unknown; calculation: Record<string, string> };
 };
 type BirthForm = {
@@ -187,7 +187,7 @@ export default function App() {
             <div className="field full-field"><label>Birthplace</label><div className="input-icon"><MapPin size={15}/><input value={form.place} onChange={e=>setForm({...form,place:e.target.value})} placeholder="City, state/region, country" required maxLength={120}/></div></div>
             <div className="field"><label>Report language</label><select value={form.language} onChange={e=>setForm({...form,language:e.target.value})}><option>English</option><option>Hindi</option><option>Gujarati</option></select></div>
             <div className="field full-field"><label>Report type</label><select value={form.reportType} onChange={e=>setForm({...form,reportType:e.target.value})}><option>Complete birth chart</option><option>Birth chart overview</option><option>Career insights</option><option>Marriage and relationships</option><option>Annual overview</option></select></div>
-            <div className="coordinate-hint">Coordinates and UTC offset are resolved automatically from the birthplace and date of birth. Enter city, state/region and country for accurate matching.</div>
+            <div className="coordinate-hint">Coordinates and the birth-time UTC offset are resolved automatically from the birthplace. Location lookup: Open-Meteo / GeoNames.</div>
             <button className="primary full generate-btn" type="submit" disabled={creating}>{creating ? <><span className="spinner"/>Calculating D1, D9 & Dasha…</> : <><Sparkles size={16}/>Generate astrology report <ChevronRight size={16}/></>}</button>
             <p className="privacy-note"><ShieldCheck size={13}/> Birth details and reports are stored in private, access-controlled storage.</p>
           </form>

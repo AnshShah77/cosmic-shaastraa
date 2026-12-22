@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     const dob = String(body.dob || "");
     const time = String(body.time || "");
     if (!name || name.length > 100 || !place || place.length > 160 ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(dob) || !/^\\d{2}:\\d{2}$/.test(time)) {
+        !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !/^\d{2}:\d{2}$/.test(time)) {
       return fail(res, 400, "Enter a valid name, birth date, birth time and birthplace.");
     }
 

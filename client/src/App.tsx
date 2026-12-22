@@ -100,6 +100,27 @@ export default function App() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not generate the report."); }
     finally { setCreating(false); }
   }
+  async function downloadPdf() {
+    if (!selected) return;
+    setError(""); setToast("");
+    try {
+      const response = await fetch(`/api/pdf?id=${encodeURIComponent(selected.id)}`, { credentials: "same-origin" });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || `PDF download failed (${response.status})`);
+      }
+      const blob = await response.blob();
+      if (!blob.size || blob.type !== "application/pdf") throw new Error("The server did not return a valid PDF file.");
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${selected.profile.name.replace(/[^a-z0-9-_]/gi, "_")}-cosmic-shaastra.pdf`;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      setToast("PDF downloaded successfully.");
+    } catch (e) { setError(e instanceof Error ? e.message : "PDF download failed."); }
+  }
+
   async function approveReport() {
     if (!selected) return;
     try {
@@ -188,7 +209,7 @@ export default function App() {
             <div className="chart-highlights">
               <div><b>D1</b><span>Rashi chart</span></div><div><b>D9</b><span>Navamsha</span></div><div><b>V</b><span>Vimshottari</span></div>
             </div>
-            <div className="detail-actions"><a className="secondary-btn" href={`/api/pdf?id=${encodeURIComponent(selected.id)}`}><Download size={15}/>Download PDF</a>
+            <div className="detail-actions"><button className="secondary-btn" onClick={downloadPdf}><Download size={15}/>Download PDF</button>
               {selected.status !== "Approved" && <button className="approve-btn" onClick={approveReport}><CheckCircle2 size={15}/>Approve</button>}
             </div>
             <details className="raw-data"><summary>View calculated chart data</summary><h5>D1 · Rashi</h5><pre>{JSON.stringify(selected.chart.rasi,null,2)}</pre><h5>D9 · Navamsha</h5><pre>{JSON.stringify(selected.chart.navamsha,null,2)}</pre><h5>Vimshottari Dasha</h5><pre>{JSON.stringify(selected.chart.dasha,null,2)}</pre></details>

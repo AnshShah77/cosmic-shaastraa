@@ -1,5 +1,6 @@
 import { isAdmin } from "../lib/auth.js";
 import { calculateCharts } from "../lib/navamsha.js";
+import { generateInterpretation } from "../lib/gemini.js";
 import { resolveBirthplace } from "../lib/geocode.js";
 import { listReports, saveReport } from "../lib/store.js";
 import { randomUUID } from "node:crypto";
@@ -57,12 +58,17 @@ export default async function handler(req, res) {
       language: ["English", "Hindi", "Gujarati"].includes(body.language) ? body.language : "English",
       status: "Ready for review",
       createdAt: new Date().toISOString(),
-      chart
+      chart,
+      interpretation: null,
+      generationStatus: "Generating AI interpretation"
     };
+    report.interpretation = await generateInterpretation(report);
+    report.generationStatus = "Complete";
     await saveReport(report);
     return res.status(201).json({ report: {
       id: report.id, name, place, reportType: report.reportType, language: report.language,
-      status: report.status, createdAt: report.createdAt
+      status: report.status, createdAt: report.createdAt,
+      generationStatus: report.generationStatus
     }});
   } catch (error) {
     const status = Number.isInteger(error.status) ? error.status : 502;

@@ -186,7 +186,7 @@ export default function App() {
             <div className="detail-top"><div><p className="eyebrow">SELECTED REPORT</p><h4>{selected.profile.name}</h4><small>{selected.id} · {selected.language}</small></div><button className="close-detail" onClick={()=>setSelected(null)}><X size={16}/></button></div>
             <div className="detail-meta"><span><CalendarDays size={13}/>{selected.profile.dob}</span><span><MapPin size={13}/>{selected.profile.place}</span></div>
             <div className="chart-highlights">
-              <div><b>D1</b><span>Rashi chart</span></div><div><b>D9</b><span>Navamsha</span></div><div><b>V</span><span>Vimshottari</span></div>
+              <div><b>D1</b><span>Rashi chart</span></div><div><b>D9</b><span>Navamsha</span></div><div><b>V</b><span>Vimshottari</span></div>
             </div>
             <div className="detail-actions"><a className="secondary-btn" href={`/api/pdf?id=${encodeURIComponent(selected.id)}`}><Download size={15}/>Download PDF</a>
               {selected.status !== "Approved" && <button className="approve-btn" onClick={approveReport}><CheckCircle2 size={15}/>Approve</button>}

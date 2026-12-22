@@ -1,15 +1,19 @@
 {
   "name": "cosmic-shaastra",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "workspaces": ["client", "server"],
   "scripts": {
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
     "dev:client": "npm --workspace client run dev",
     "dev:server": "npm --workspace server run dev",
-    "build": "npm --workspace server run build && npm --workspace client run build",
-    "typecheck": "npm --workspace server run typecheck && npm --workspace client run typecheck"
+    "build": "npm --workspace client run build",
+    "typecheck": "npm --workspace client run typecheck"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.0",
+    "pdfkit": "^0.21.0"
   },
   "devDependencies": { "concurrently": "^9.1.2" },
-  "engines": { "node": ">=20" }
+  "engines": { "node": ">=22" }
 }

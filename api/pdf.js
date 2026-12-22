@@ -69,7 +69,7 @@ function makePdf(report) {
     const writeText = doc.text.bind(doc);
     doc.text = (value, ...args) => writeText(
       typeof value === "string"
-        ? value.normalize("NFKD").replace(/\\p{M}/gu, "").replace(/[^\\x20-\\x7E\\u00A0-\\u00FF\\r\\n\\t]/g, " ")
+        ? value.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^\x20-\x7E\u00A0-\u00FF\r\n\t]/g, " ")
         : value,
       ...args
     );

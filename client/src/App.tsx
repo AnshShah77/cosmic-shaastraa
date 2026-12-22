@@ -1,74 +1,201 @@
-import { useState } from "react";
-import { BookOpen, ChartNoAxesCombined, FileText, Languages, Plus, Settings, Sparkles, UserRound } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3, Download,
+  FileText, Globe2, KeyRound, Languages, LogOut, MapPin, Plus, RefreshCw,
+  ShieldCheck, Sparkles, Stars, UserRound, X
+} from "lucide-react";
 
-type Report = {
-  id: string;
-  client: string;
-  reportType: string;
-  language: string;
-  status: "Draft" | "Ready for review" | "Approved";
-  created: string;
+type ReportRow = {
+  id: string; name: string; place: string; reportType: string;
+  language: string; status: "Draft" | "Ready for review" | "Approved"; createdAt: string;
 };
-
-const initialReports: Report[] = [
-  { id: "CS-1003", client: "Demo Client", reportType: "Birth chart overview", language: "English", status: "Ready for review", created: "Today" },
-  { id: "CS-1002", client: "Sample Profile", reportType: "Career insights", language: "Hindi", status: "Approved", created: "Yesterday" },
-  { id: "CS-1001", client: "Test Profile", reportType: "Annual overview", language: "Gujarati", status: "Draft", created: "21 Dec 2026" }
-];
+type Report = ReportRow & {
+  profile: { name: string; dob: string; time: string; place: string; latitude: number; longitude: number; timezone: number };
+  chart: { rasi: unknown; navamsha: unknown; dasha: unknown; calculation: Record<string, string> };
+};
+type BirthForm = {
+  name: string; dob: string; time: string; place: string;
+  latitude: string; longitude: string; timezone: string;
+  reportType: string; language: string;
+};
+const emptyForm: BirthForm = {
+  name: "", dob: "", time: "", place: "", latitude: "", longitude: "",
+  timezone: "5.5", reportType: "Complete birth chart", language: "English"
+};
+async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(url, { credentials: "same-origin", ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  return data as T;
+}
+function prettyDate(value: string) {
+  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
 
 export default function App() {
-  const [reports, setReports] = useState(initialReports);
-  function createDemoReport() {
-    setReports(items => [{
-      id: `CS-${1004 + items.length - initialReports.length}`,
-      client: "New demo profile",
-      reportType: "Birth chart overview",
-      language: "English",
-      status: "Draft",
-      created: "Just now"
-    }, ...items]);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [reports, setReports] = useState<ReportRow[]>([]);
+  const [selected, setSelected] = useState<Report | null>(null);
+  const [form, setForm] = useState<BirthForm>(emptyForm);
+  const [creating, setCreating] = useState(false);
+  const [loadingReport, setLoadingReport] = useState(false);
+  const [toast, setToast] = useState("");
+  const [error, setError] = useState("");
+  const [navamshaConfigured, setNavamshaConfigured] = useState(false);
+  const [storageConfigured, setStorageConfigured] = useState(false);
+
+  async function loadReports() {
+    const data = await request<{reports: ReportRow[]}>("/api/reports");
+    setReports(data.reports);
+  }
+  async function loadReport(id: string) {
+    setLoadingReport(true); setError("");
+    try {
+      const data = await request<{report: Report}>(`/api/report?id=${encodeURIComponent(id)}`);
+      setSelected(data.report);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not open report."); }
+    finally { setLoadingReport(false); }
+  }
+  useEffect(() => {
+    request<{authenticated: boolean}>("/api/auth/me")
+      .then(async data => {
+        setAuthenticated(data.authenticated);
+        if (data.authenticated) {
+          const health = await request<{navamshaConfigured: boolean; privateStorageConfigured: boolean}>("/api/health");
+          setNavamshaConfigured(health.navamshaConfigured);
+          setStorageConfigured(health.privateStorageConfigured);
+          await loadReports();
+        }
+      })
+      .catch(() => {})
+      .finally(() => setChecking(false));
+  }, []);
+
+  async function signIn(event: FormEvent) {
+    event.preventDefault(); setLoginError("");
+    try {
+      await request("/api/auth/login", { method: "POST", body: JSON.stringify({password}) });
+      setAuthenticated(true); setPassword("");
+      const health = await request<{navamshaConfigured: boolean; privateStorageConfigured: boolean}>("/api/health");
+      setNavamshaConfigured(health.navamshaConfigured); setStorageConfigured(health.privateStorageConfigured);
+      await loadReports();
+    } catch (e) { setLoginError(e instanceof Error ? e.message : "Sign-in failed."); }
+  }
+  async function signOut() {
+    await request("/api/auth/logout", { method: "POST", body: "{}" });
+    setAuthenticated(false); setReports([]); setSelected(null);
+  }
+  async function createReport(event: FormEvent) {
+    event.preventDefault(); setCreating(true); setError(""); setToast("");
+    try {
+      const data = await request<{report: ReportRow}>("/api/reports", { method: "POST", body: JSON.stringify(form) });
+      setToast("Chart calculated and report saved.");
+      setForm(emptyForm);
+      await loadReports();
+      await loadReport(data.report.id);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not generate the report."); }
+    finally { setCreating(false); }
+  }
+  async function approveReport() {
+    if (!selected) return;
+    try {
+      await request(`/api/report?id=${encodeURIComponent(selected.id)}`, {
+        method: "PATCH", body: JSON.stringify({status: "Approved"})
+      });
+      setToast("Report approved.");
+      await loadReports(); await loadReport(selected.id);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not approve report."); }
   }
 
-  return <div className="shell">
+  const stats = useMemo(() => ({
+    total: reports.length,
+    review: reports.filter(r => r.status === "Ready for review").length,
+    approved: reports.filter(r => r.status === "Approved").length
+  }), [reports]);
+
+  if (checking) return <div className="loading-screen"><Sparkles/><span>Preparing your workspace…</span></div>;
+  if (!authenticated) return <div className="login-shell">
+    <div className="login-art"><div className="brand"><span className="brand-mark"><Stars size={19}/></span>Cosmic <b>Shaastra</b></div>
+      <div className="art-center"><div className="orbital"><span>✦</span></div><p>VEDIC WISDOM, BEAUTIFULLY PRESENTED</p><h1>A more thoughtful<br/>way to read the stars.</h1><small>Private workspace for personalized Parashari astrology reports.</small></div>
+      <div className="login-foot">LAHIRI · CHITRAPAKSHA · PARASHARI</div>
+    </div>
+    <form className="login-card" onSubmit={signIn}>
+      <div className="login-icon"><ShieldCheck size={22}/></div>
+      <p className="eyebrow">ADMINISTRATOR ACCESS</p><h2>Welcome back</h2><p className="muted">Sign in to manage birth profiles and reports.</p>
+      <label>Admin password</label>
+      <div className="password-input"><KeyRound size={17}/><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your admin password" required autoComplete="current-password"/></div>
+      {loginError && <div className="error-msg">{loginError}</div>}
+      <button className="primary full" type="submit">Sign in <ChevronRight size={16}/></button>
+      <div className="secure-note"><ShieldCheck size={14}/> Protected with a secure, HTTP-only session</div>
+    </form>
+  </div>;
+
+  return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><Sparkles size={21}/><span>Cosmic <b>Shaastra</b></span></div>
-      <p className="nav-caption">WORKSPACE</p>
-      <nav>
-        <a className="active" href="#overview"><ChartNoAxesCombined size={18}/>Overview</a>
-        <a href="#profiles"><UserRound size={18}/>Birth profiles</a>
-        <a href="#reports"><FileText size={18}/>Reports</a>
-        <a href="#method"><BookOpen size={18}/>Methodology</a>
-        <a href="#settings"><Settings size={18}/>Settings</a>
-      </nav>
-      <div className="admin"><div className="admin-avatar">A</div><div><b>Administrator</b><small>Single-admin workspace</small></div></div>
+      <div className="brand"><span className="brand-mark"><Stars size={19}/></span><span>Cosmic <b>Shaastra</b></span></div>
+      <div className="workspace-label">WORKSPACE</div>
+      <div className="nav-link active"><BookOpen size={17}/> Reports</div>
+      <div className="sidebar-note"><div className="note-icon"><Sparkles size={16}/></div><b>Parashari system</b><span>Lahiri / Chitrapaksha ayanamsha</span></div>
+      <div className="sidebar-bottom"><div className="admin-mini"><div className="admin-avatar">A</div><div><b>Administrator</b><span>Single-admin workspace</span></div></div><button className="logout" onClick={signOut}><LogOut size={16}/>Sign out</button></div>
     </aside>
-    <main id="overview">
+    <main className="main">
       <header className="topbar">
-        <div><small>ADMIN CONSOLE</small><h1>Overview</h1></div>
-        <div className="top-actions"><span className="api-state"><i/>Demo frontend · API not connected</span><span className="avatar">A</span></div>
+        <div><p className="eyebrow">COSMIC SHAASTRA / ADMIN</p><h1>Reports workspace</h1></div>
+        <div className="top-status"><span className={navamshaConfigured ? "dot green" : "dot"}/>{navamshaConfigured ? "Navamsha key configured" : "Navamsha not configured"}<span className="divider-v"/><span className={storageConfigured ? "dot green" : "dot"}/>{storageConfigured ? "Private storage ready" : "Storage unavailable"}</div>
       </header>
       <section className="hero">
-        <div className="hero-copy">
-          <small>VEDIC ASTROLOGY · PARASHARI</small>
-          <h2>Make every reading<br/>personal and meaningful.</h2>
-          <p>Create, review and manage personalized astrology reports from one workspace.</p>
-          <button onClick={createDemoReport}><Plus size={16}/>Create demo report</button>
-        </div>
-        <div className="cosmos" aria-hidden="true"><div className="orbit one"/><div className="orbit two"/><div className="planet">✦</div><span>✧</span></div>
+        <div><p className="eyebrow gold">VEDIC ASTROLOGY · PARASHARI</p><h2>Every chart tells a story.<br/><i>Begin with the birth details.</i></h2><p className="hero-desc">Generate a structured D1 Rashi chart, D9 Navamsha and Vimshottari Dasha report with verified chart calculations.</p></div>
+        <div className="hero-mandala"><div className="mandala-ring ring-a"/><div className="mandala-ring ring-b"/><div className="mandala-core">ॐ</div></div>
       </section>
-      <section className="stats">
-        <div><small>Total reports</small><strong>{reports.length}</strong><span>In this demo workspace</span></div>
-        <div><small>Ready for review</small><strong>{reports.filter(r => r.status === "Ready for review").length}</strong><span>Awaiting admin approval</span></div>
-        <div><small>Approved</small><strong>{reports.filter(r => r.status === "Approved").length}</strong><span>Completed in this demo</span></div>
+      <section className="stat-row">
+        <div className="stat-card"><div className="stat-icon"><FileText size={17}/></div><small>Total reports</small><strong>{stats.total}</strong><span>Saved in private storage</span></div>
+        <div className="stat-card"><div className="stat-icon amber"><Clock3 size={17}/></div><small>Ready for review</small><strong>{stats.review}</strong><span>Awaiting your approval</span></div>
+        <div className="stat-card"><div className="stat-icon green-bg"><CheckCircle2 size={17}/></div><small>Approved</small><strong>{stats.approved}</strong><span>Finalized reports</span></div>
       </section>
-      <section className="reports" id="reports">
-        <div className="section-title"><div><small>YOUR WORKSPACE</small><h2>Recent reports</h2></div><button className="reset" onClick={() => setReports(initialReports)}>Reset demo data</button></div>
-        <div className="table-wrap"><table><thead><tr><th>REPORT ID</th><th>CLIENT</th><th>REPORT TYPE</th><th>LANGUAGE</th><th>STATUS</th><th>CREATED</th></tr></thead>
-          <tbody>{reports.map(r => <tr key={r.id}><td className="report-id">{r.id}</td><td>{r.client}</td><td>{r.reportType}</td><td><span className="lang"><Languages size={14}/>{r.language}</span></td><td><span className={`status ${r.status.toLowerCase().replace(/ /g, "-")}`}>{r.status}</span></td><td>{r.created}</td></tr>)}</tbody>
-        </table></div>
-      </section>
-      <section className="method" id="method"><div className="method-icon"><BookOpen size={20}/></div><div><small>CALCULATION SETTINGS</small><h3>Parashari · Lahiri / Chitrapaksha</h3><p>Real chart calculations will be connected through a verified provider adapter. Demo data is not a real kundli.</p></div><span className="tag">MVP CONFIG</span></section>
-      <footer><span>Cosmic Shaastra · Local MVP</span><span>PDF export integration planned</span></footer>
+      {(toast || error) && <div className={error ? "notice error-notice" : "notice"}>{error || toast}<button onClick={()=>{setToast("");setError("");}}><X size={15}/></button></div>}
+      <div className="content-grid">
+        <section className="panel create-panel">
+          <div className="panel-head"><div><p className="eyebrow">NEW CALCULATION</p><h3>Create a birth report</h3></div><span className="step-chip">01 / INPUT</span></div>
+          <form onSubmit={createReport} className="birth-form">
+            <div className="field full-field"><label>Full name</label><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Name on the report" required maxLength={100}/></div>
+            <div className="field"><label>Date of birth</label><div className="input-icon"><CalendarDays size={15}/><input type="date" value={form.dob} onChange={e=>setForm({...form,dob:e.target.value})} required/></div></div>
+            <div className="field"><label>Time of birth (local)</label><div className="input-icon"><Clock3 size={15}/><input type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})} required/></div></div>
+            <div className="field full-field"><label>Birthplace</label><div className="input-icon"><MapPin size={15}/><input value={form.place} onChange={e=>setForm({...form,place:e.target.value})} placeholder="City, region, country" required maxLength={120}/></div></div>
+            <div className="field"><label>Latitude</label><input type="number" step="any" value={form.latitude} onChange={e=>setForm({...form,latitude:e.target.value})} placeholder="e.g. 19.0760" required/></div>
+            <div className="field"><label>Longitude</label><input type="number" step="any" value={form.longitude} onChange={e=>setForm({...form,longitude:e.target.value})} placeholder="e.g. 72.8777" required/></div>
+            <div className="field"><label>UTC offset (hours)</label><input type="number" step="0.25" min="-14" max="14" value={form.timezone} onChange={e=>setForm({...form,timezone:e.target.value})} required/></div>
+            <div className="field"><label>Report language</label><select value={form.language} onChange={e=>setForm({...form,language:e.target.value})}><option>English</option><option>Hindi</option><option>Gujarati</option></select></div>
+            <div className="field full-field"><label>Report type</label><select value={form.reportType} onChange={e=>setForm({...form,reportType:e.target.value})}><option>Complete birth chart</option><option>Birth chart overview</option><option>Career insights</option><option>Marriage and relationships</option><option>Annual overview</option></select></div>
+            <div className="coordinate-hint"><Globe2 size={14}/> Enter coordinates and UTC offset for the birthplace. India uses UTC +5.5.</div>
+            <button className="primary full generate-btn" type="submit" disabled={creating}>{creating ? <><span className="spinner"/>Calculating D1, D9 & Dasha…</> : <><Sparkles size={16}/>Generate astrology report <ChevronRight size={16}/></>}</button>
+            <p className="privacy-note"><ShieldCheck size={13}/> Birth details and reports are stored in private, access-controlled storage.</p>
+          </form>
+        </section>
+        <section className="panel recent-panel">
+          <div className="panel-head"><div><p className="eyebrow">YOUR LIBRARY</p><h3>Recent reports</h3></div><button className="icon-btn" onClick={()=>loadReports().catch(e=>setError(e.message))} title="Refresh reports"><RefreshCw size={16}/></button></div>
+          {reports.length === 0 ? <div className="empty-state"><div><FileText size={25}/></div><h4>No reports yet</h4><p>Create your first birth report using the form.</p></div> :
+            <div className="report-list">{reports.map(row=><button className={selected?.id===row.id ? "report-item selected" : "report-item"} key={row.id} onClick={()=>loadReport(row.id)}>
+              <div className="file-icon"><FileText size={18}/></div><div className="report-item-body"><b>{row.name}</b><span>{row.reportType} · {row.place}</span><small>{prettyDate(row.createdAt)}</small></div><span className={"status-pill " + row.status.toLowerCase().replace(/ /g,"-")}>{row.status}</span><ChevronRight size={15} className="row-chevron"/>
+            </button>)}</div>}
+          {loadingReport && <div className="loading-inline">Opening report…</div>}
+          {selected && <div className="detail-card">
+            <div className="detail-top"><div><p className="eyebrow">SELECTED REPORT</p><h4>{selected.profile.name}</h4><small>{selected.id} · {selected.language}</small></div><button className="close-detail" onClick={()=>setSelected(null)}><X size={16}/></button></div>
+            <div className="detail-meta"><span><CalendarDays size={13}/>{selected.profile.dob}</span><span><MapPin size={13}/>{selected.profile.place}</span></div>
+            <div className="chart-highlights">
+              <div><b>D1</b><span>Rashi chart</span></div><div><b>D9</b><span>Navamsha</span></div><div><b>V</span><span>Vimshottari</span></div>
+            </div>
+            <div className="detail-actions"><a className="secondary-btn" href={`/api/pdf?id=${encodeURIComponent(selected.id)}`}><Download size={15}/>Download PDF</a>
+              {selected.status !== "Approved" && <button className="approve-btn" onClick={approveReport}><CheckCircle2 size={15}/>Approve</button>}
+            </div>
+            <details className="raw-data"><summary>View calculated chart data</summary><h5>D1 · Rashi</h5><pre>{JSON.stringify(selected.chart.rasi,null,2)}</pre><h5>D9 · Navamsha</h5><pre>{JSON.stringify(selected.chart.navamsha,null,2)}</pre><h5>Vimshottari Dasha</h5><pre>{JSON.stringify(selected.chart.dasha,null,2)}</pre></details>
+          </div>}
+        </section>
+      </div>
+      <footer className="app-footer"><span>Cosmic Shaastra · Private admin workspace</span><span><Languages size={13}/> English · Hindi · Gujarati preference</span></footer>
     </main>
   </div>;
 }

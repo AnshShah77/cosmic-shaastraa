@@ -1,60 +1,43 @@
 # Cosmic Shaastra
 
-Automated Vedic astrology report system based on the Parashari tradition.
+Private single-admin Vedic astrology report workspace.
 
-## MVP scope
-- Single-admin workspace for birth profiles and reports
-- English, Hindi and Gujarati report-language options
-- Astrology calculation provider adapter (planned; validation required first)
-- AI-assisted interpretation from validated chart data (planned)
-- PDF generation, admin review and download
-- Local-first development; cloud deployment later
+## Stack
+- React + Vite admin interface
+- Vercel Node.js serverless API routes
+- Navamsha API for D1 Rashi, D9 Navamsha and Vimshottari Dasha calculations
+- Private Vercel Blob storage for persisted report JSON
+- PDFKit for downloadable report PDFs
+- Lahiri / Chitrapaksha ayanamsha
 
-## Current status
-This repository is an initial demo scaffold. It does **not** yet calculate real horoscopes, call Navamsha API, or call the OpenAI API. The dashboard uses sample data only. Do not use demo output as a real astrology reading.
+## Production deployment
+The Vercel project builds the client workspace with `npm run build`, outputs `client/dist`, and deploys the root `api/` serverless functions in Mumbai (`bom1`).
 
-## Methodology defaults
-- Vedic astrology: Parashari
-- Ayanamsha: Lahiri / Chitrapaksha
-- Initial languages: English, Hindi, Gujarati
+## Required Vercel environment variables
+- `NAVAMSHA_API_KEY` — secret Navamsha credential (server side only)
+- `ADMIN_PASSWORD` — initial administrator password
+- `SESSION_SECRET` — HMAC signing secret
+- `BLOB_READ_WRITE_TOKEN` — created automatically when the private Blob store is connected
 
-## Architecture
-```text
-React admin UI
-    |
-Node.js + Express API
-    |-- Birth-profile and report workflow
-    |-- Astrology provider adapter (Navamsha API, after validation)
-    |-- Parashari rules + optional AI interpretation
-    |-- PDF renderer
-    |
-Local database and generated PDF files (planned)
-```
+Set secrets in Vercel Project Settings → Environment Variables. Never add them to Git.
 
-## Run locally
-Requirements: Node.js 20+ and npm.
-
+## Local development
+Run the app with Vercel CLI so that API functions and private Blob access are available:
 ```bash
 npm install
-npm run dev
+npm run build
+npx vercel dev
 ```
+The normal Vite dev server only runs the frontend and does not emulate the serverless API routes.
 
-Frontend: http://localhost:5173  
-API health check: http://localhost:4000/api/health
+## Birth input requirements
+Enter the local birth date and time, birthplace label, latitude, longitude and UTC offset in hours. For example, India uses `5.5`.
 
-## Repository structure
-- `client/` — React + TypeScript admin interface
-- `server/` — Node.js + Express + TypeScript API
-- `docs/` — architecture and integration notes
+## Privacy
+Every API route except health checks requires the signed administrator session. Admin sessions are HttpOnly, Secure and SameSite=Strict. Reports are stored in a private Blob store. No payment, customer portal, email or WhatsApp delivery is configured.
 
-## Roadmap
-1. Complete profile and report CRUD workflows
-2. Add local database persistence and migrations
-3. Validate provider calculations against trusted reference software using identical Lahiri settings
-4. Implement the astrology provider adapter and tests
-5. Add deterministic Parashari interpretation rules and optional structured AI output
-6. Generate multilingual PDF reports with admin approval
-7. Add tests, security hardening and cloud deployment
-
-## Accuracy and privacy
-Verify timezone handling, birthplace coordinates, planetary positions, divisional charts, Dasha dates, API limits, privacy terms and commercial-use rights before using a provider for real reports. Keep calculation facts separate from generated interpretation. Never present mock data as calculated chart data.
+## Current scope and limitations
+- Calculates and saves D1, D9 and Vimshottari Dasha data from Navamsha.
+- Admin can review, approve and download PDF reports.
+- The PDF currently presents the calculation output and method metadata; generated interpretive prose and fully localized Hindi/Gujarati PDF typography are not yet implemented.
+- Validate chart outputs against trusted Parashari reference software before using for paid or client-facing readings.

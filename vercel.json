@@ -5,8 +5,11 @@
   "outputDirectory": "client/dist",
   "functions": {
     "api/**/*.js": {
-      "regions": ["bom1"],
-      "maxDuration": 60
+      "regions": [
+        "bom1"
+      ],
+      "maxDuration": 60,
+      "includeFiles": "node_modules/pdfkit/**/*"
     }
   }
 }

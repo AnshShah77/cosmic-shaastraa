@@ -40,6 +40,16 @@ function table(doc, headers, rows, widths) {
   }
   doc.y=y+14;
 }
+function narrative(doc, title, body) {
+  doc.fillColor(PURPLE).font("Helvetica-Bold").fontSize(10).text(title, M, doc.y, { width: 490 });
+  doc.moveDown(.35);
+  const paragraphs = String(body || "Interpretation unavailable in this report.").split(/\n\s*\n/);
+  for (const paragraph of paragraphs) {
+    doc.fillColor(INK).font("Helvetica").fontSize(8.5).text(paragraph, M, doc.y, { width: 490, lineGap: 3, paragraphGap: 5 });
+    doc.moveDown(.45);
+  }
+  doc.moveDown(.35);
+}
 function jsonBlock(doc,title,data,max=6000){
   const raw=JSON.stringify(data??{},null,2);
   doc.fillColor(PURPLE).font("Helvetica-Bold").fontSize(10).text(title);
@@ -48,7 +58,7 @@ function jsonBlock(doc,title,data,max=6000){
   doc.moveDown(.8);
 }
 function chartDiamond(doc,title,data,number){
-  page(doc,title,"North Indian style schematic. Placement labels are shown only when identifiable from provider output.",number);
+  page(doc,title,"North Indian house framework. Planetary placements are explained in the interpretation sections.",number);
   const x=M+15,y=160,s=465;
   doc.save().strokeColor(GOLD).lineWidth(1.2).rect(x,y,s,s).stroke();
   doc.moveTo(x,y).lineTo(x+s,y+s).moveTo(x+s,y).lineTo(x,y+s).moveTo(x+s/2,y).lineTo(x+s,y+s/2).lineTo(x+s/2,y+s).lineTo(x,y+s/2).closePath().stroke();
@@ -59,7 +69,7 @@ function chartDiamond(doc,title,data,number){
   houses.forEach(([n,xx,yy])=>doc.text(n,xx,yy,{width:35,align:"center"}));
   doc.fillColor(PURPLE).font("Helvetica-Bold").fontSize(10).text("OM",x+s/2-10,y+s/2-8,{width:20,align:"center"});
   doc.fillColor(MUTED).font("Helvetica").fontSize(8).text("Provider calculation data is preserved below. Verify sign/house mapping before using this diagram for interpretation.",M,y+s+22,{width:490});
-  doc.y=y+s+52; jsonBlock(doc,"RAW PROVIDER OUTPUT",data,3500);
+  doc.y=y+s+52;\n  panel(doc,"CHART DATA", "The diagram shows the 12-house framework. Planetary placements and interpretation are listed in the following report sections.", { height: 65 });
 }
 function makePdf(report) {
   return new Promise((resolve,reject)=>{
@@ -74,7 +84,7 @@ function makePdf(report) {
       ...args
     );
     const chunks=[]; doc.on("data",c=>chunks.push(c)); doc.on("end",()=>resolve(Buffer.concat(chunks))); doc.on("error",reject);
-    const p=report.profile, chart=report.chart||{};
+    const p=report.profile, chart=report.chart||{}, ai=report.interpretation||{};
     doc.save().fillColor(NAVY).rect(0,0,W,H).fill();
     doc.save().strokeColor(GOLD).lineWidth(1.4).rect(25,25,W-50,H-50).stroke().restore();
     doc.fillColor(GOLD).font("Helvetica-Bold").fontSize(10).text("COSMIC SHAASTRA",M,80,{align:"center"});
@@ -102,11 +112,14 @@ function makePdf(report) {
     jsonBlock(doc,"PLANETARY POSITIONS",chart.rasi,10000);
     panel(doc,"INTERPRETATION STATUS","This build includes validated calculation output only. Interpretive statements, dignity assessment and yoga identification are not generated yet and must not be inferred from incomplete provider fields.",{height:95});
     page(doc,"5. VIMSHOTTARI DASHA – TIMELINE","Mahadasha and Antardasha information returned by the provider.",6);
-    jsonBlock(doc,"DASHA PERIODS",chart.dasha,12000);
+    narrative(doc,"DASHA INTERPRETATION",ai.dashaOverview || "Dasha interpretation unavailable.");
+    if (Array.isArray(ai.importantPeriods) && ai.importantPeriods.length) {
+      table(doc,["PERIOD","DATES","GUIDANCE"],ai.importantPeriods.map(x=>[x.period,x.dates,x.guidance]),[105,105,290]);
+    }
     page(doc,"6. TRANSITS & TIMING","Transit calculations and timing data are not yet connected to this report workflow.",7);
-    panel(doc,"TRANSIT MODULE","Transit positions, ingress dates and house-based effects will be added after the relevant provider endpoint and date range are validated.",{height:100});
+    narrative(doc,"TRANSIT & TIMING LIMITATIONS", (ai.limitations || []).join("\n\n") || "Transit data was not supplied by the calculation provider. No transit dates have been invented.");
     page(doc,"7. ANNUAL OVERVIEW","Personalized year-ahead interpretation module.",8);
-    panel(doc,"ANNUAL OVERVIEW","This section is reserved for a year-specific interpretation based on the verified natal chart, dasha periods and transit calculations. No predictions are fabricated in this calculation-only version.",{height:130});
+    narrative(doc,"ANNUAL OVERVIEW",ai.annualOverview || "Annual interpretation unavailable.");
     page(doc,"8. CAREER, FINANCE & RELATIONSHIPS","Thematic interpretations will be generated only from verified chart factors.",9);
     for(const t of ["CAREER, BUSINESS & SUCCESS","MONEY & FINANCE","LOVE & RELATIONSHIPS","FAMILY & HOME","EDUCATION & LEARNING","HEALTH & WELLNESS","SPIRITUAL GROWTH"]){
       panel(doc,t,"Interpretation pending. This section will require validated Parashari rules and an approved interpretation workflow.",{height:58});
@@ -118,7 +131,7 @@ function makePdf(report) {
     table(doc,["REPORT ITEM","STATUS"],[
       ["D1 Rashi chart","Calculated by Navamsha API"],["D9 Navamsha chart","Calculated by Navamsha API"],
       ["Vimshottari Dasha","Calculated by Navamsha API"],["Transits","Not configured"],
-      ["Interpretive prose","Not configured"],["Tarot","Optional module – not included"]
+      ["Interpretive prose",report.interpretation ? "Generated with Gemini; admin review required" : "Not generated"],["Tarot","Optional module – not included"]
     ],[180,320]);
     panel(doc,"ADMIN REVIEW","Report status: "+report.status+". Verify birth details, chart output and all interpretive content before releasing this report to a client.",{height:95});
     const range=doc.bufferedPageRange();

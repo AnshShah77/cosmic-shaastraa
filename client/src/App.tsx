@@ -72,7 +72,7 @@ export default function App() {
       <section className="reports" id="reports">
         <div className="section-title"><div><small>YOUR WORKSPACE</small><h2>Recent reports</h2></div><button className="reset" onClick={() => setReports(initialReports)}>Reset demo data</button></div>
         <div className="table-wrap"><table><thead><tr><th>REPORT ID</th><th>CLIENT</th><th>REPORT TYPE</th><th>LANGUAGE</th><th>STATUS</th><th>CREATED</th></tr></thead>
-          <tbody>{reports.map(r => <tr key={r.id}><td className="report-id">{r.id}</td><td>{r.client}</td><td>{r.reportType}</td><td><span className="lang"><Languages size={14}/>{r.language}</span></td><td><span className={`status ${r.status.toLowerCase().replaceAll(" ", "-")}`}>{r.status}</span></td><td>{r.created}</td></tr>)}</tbody>
+          <tbody>{reports.map(r => <tr key={r.id}><td className="report-id">{r.id}</td><td>{r.client}</td><td>{r.reportType}</td><td><span className="lang"><Languages size={14}/>{r.language}</span></td><td><span className={`status ${r.status.toLowerCase().replace(/ /g, "-")}`}>{r.status}</span></td><td>{r.created}</td></tr>)}</tbody>
         </table></div>
       </section>
       <section className="method" id="method"><div className="method-icon"><BookOpen size={20}/></div><div><small>CALCULATION SETTINGS</small><h3>Parashari · Lahiri / Chitrapaksha</h3><p>Real chart calculations will be connected through a verified provider adapter. Demo data is not a real kundli.</p></div><span className="tag">MVP CONFIG</span></section>

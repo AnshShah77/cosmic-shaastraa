@@ -3,7 +3,20 @@ import { calculateCharts } from "../lib/navamsha.js";
 import { generateInterpretation } from "../lib/gemini.js";
 import { resolveBirthplace } from "../lib/geocode.js";
 import { listReports, saveReport } from "../lib/store.js";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomInt } from "node:crypto";
+
+const TAROT_DECK = ["The Fool","The Magician","The High Priestess","The Empress","The Emperor","The Hierophant","The Lovers","The Chariot","Strength","The Hermit","Wheel of Fortune","Justice","The Hanged Man","Death","Temperance","The Devil","The Tower","The Star","The Moon","The Sun","Judgement","The World","Ace of Wands","Two of Wands","Three of Wands","Four of Wands","Five of Wands","Six of Wands","Seven of Wands","Eight of Wands","Nine of Wands","Ten of Wands","Page of Wands","Knight of Wands","Queen of Wands","King of Wands","Ace of Cups","Two of Cups","Three of Cups","Four of Cups","Five of Cups","Six of Cups","Seven of Cups","Eight of Cups","Nine of Cups","Ten of Cups","Page of Cups","Knight of Cups","Queen of Cups","King of Cups","Ace of Swords","Two of Swords","Three of Swords","Four of Swords","Five of Swords","Six of Swords","Seven of Swords","Eight of Swords","Nine of Swords","Ten of Swords","Page of Swords","Knight of Swords","Queen of Swords","King of Swords","Ace of Pentacles","Two of Pentacles","Three of Pentacles","Four of Pentacles","Five of Pentacles","Six of Pentacles","Seven of Pentacles","Eight of Pentacles","Nine of Pentacles","Ten of Pentacles","Page of Pentacles","Knight of Pentacles","Queen of Pentacles","King of Pentacles"];
+const TAROT_POSITIONS = ["Annual Overview","Career, Business & Success","Money & Finance","Love & Relationships","Family & Home","Education & Learning","Health & Wellness","Spiritual Growth","Major Events","Important Periods","Practical Guidance","Final Advice"];
+function drawTarotSpread() {
+  const deck = [...TAROT_DECK];
+  const cards = [];
+  for (let position = 1; position <= 12; position++) {
+    const index = randomInt(deck.length);
+    const cardName = deck.splice(index, 1)[0];
+    cards.push({ position, cardName, orientation: randomInt(2) ? "upright" : "reversed", lifeArea: TAROT_POSITIONS[position - 1] });
+  }
+  return cards;
+}
 
 function fail(res, status, message) { return res.status(status).json({ error: message }); }
 export default async function handler(req, res) {
@@ -23,7 +36,6 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return fail(res, 405, "Method not allowed");
   try {
     const body = req.body || {};
-    const tarotCards = Array.isArray(body.tarotCards) ? body.tarotCards : [];
     const name = String(body.name || "").trim();
     const place = String(body.place || "").trim();
     const dob = String(body.dob || "");
@@ -32,10 +44,6 @@ export default async function handler(req, res) {
         !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !/^\d{2}:\d{2}$/.test(time)) {
       return fail(res, 400, "Enter a valid name, birth date, birth time and birthplace.");
     }
-    if (tarotCards.length !== 12 || tarotCards.some((card, index) => !card || Number(card.position) !== index + 1 || !String(card.cardName || "").trim() || !["upright","reversed"].includes(card.orientation || "upright"))) {
-      return fail(res, 400, "Enter exactly 12 Tarot cards in positions 1–12, with each card name and orientation.");
-    }
-
     // Resolve coordinates and the historical UTC offset from the birthplace and local birth time.
     const location = await resolveBirthplace(place, dob, time);
     const [year, month, date] = dob.split("-").map(Number);
@@ -47,6 +55,7 @@ export default async function handler(req, res) {
       timezone: location.timezone
     };
     const chart = await calculateCharts(birth);
+    const tarotCards = drawTarotSpread();
     const id = "CS-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + randomUUID().slice(0, 8).toUpperCase();
     const report = {
       id,
@@ -60,8 +69,8 @@ export default async function handler(req, res) {
       },
       reportType: "ASTRO TAROT 2027 REPORT",
       targetYear: 2027,
-      tarotCards: tarotCards.map((card, index) => ({ position: index + 1, cardName: String(card.cardName).trim(), orientation: card.orientation || "upright" })),
-      language: ["English", "Hindi", "Gujarati"].includes(body.language) ? body.language : "English",
+      tarotCards,
+      language: "English",
       status: "Ready for review",
       createdAt: new Date().toISOString(),
       chart,

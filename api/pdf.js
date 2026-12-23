@@ -5,21 +5,33 @@ import { readReport } from "../lib/store.js";
 const W=595.28,H=841.89,M=42;
 const C={navy:"#17152f",navy2:"#211b3a",purple:"#4b3563",gold:"#d6b36f",lav:"#f0e8f4",lav2:"#f8f3fa",ink:"#30283b",muted:"#766d80",teal:"#78c9c4"};
 const TITLES=[
- ["",""],["1. CLIENT & BIRTH PROFILE","Birth details and foundational chart snapshot"],
- ["2. LAGNA CHART (D1)","North Indian Rashi chart and verified planetary placements"],
- ["3. NAVAMSHA CHART (D9)","Divisional chart and relationship / dharma themes"],
- ["4. PLANETARY POSITION & CONDITION","Classical grahas, signs, degrees and nakshatra details"],
- ["5. PLANETARY INTERPRETATION","Placement-led strengths, challenges and combinations"],
- ["6. VIMSHOTTARI DASHA","Mahadasha timeline and current-period interpretation"],
- ["7. ANTARDASHA & IMPORTANT TIMING","Sub-periods, transitions and timing limitations"],
- ["8. TRANSITS & SATURN CYCLES","Transit and Sade Sati analysis when verified data exists"],
- ["9. ANNUAL OVERVIEW","Year-ahead themes grounded in supplied timing data"],
- ["10. CAREER, BUSINESS & SUCCESS","Work, vocation, recognition and professional direction"],
- ["11. MONEY & FINANCE","Earning, savings, resources and financial discipline"],
- ["12. LOVE, MARRIAGE & RELATIONSHIPS","Partnership patterns and relationship themes"],
- ["13. FAMILY, EDUCATION & WELLNESS","Home, learning, wellbeing and spiritual growth"],
- ["14. YOGAS & PRACTICAL GUIDANCE","Verified combinations and grounded recommendations"],
- ["15. THE BIGGER PICTURE","Integrated summary and personal guidance"]
+ ["",""],
+ ["1. CLIENT & BIRTH PROFILE","Birth details and foundational chart snapshot"],
+ ["2. LAGNA CHART (D1)","North Indian Rashi chart and verified placements"],
+ ["3. NAVAMSHA (D9) & PLANETARY POSITIONS","Divisional chart and natal planetary details"],
+ ["4. PLANETARY MOTION, COMBUSTION & DIGNITY","Verified planetary conditions"],
+ ["5. HOUSE-LORD SYNTHESIS","How the houses and their lords interact"],
+ ["6. NAVAMSHA & RELATIONSHIP MATURITY","D9 themes and long-term partnership patterns"],
+ ["7. VIMSHOTTARI DASHA: 2027 TIMELINE","Verified Mahadasha and Antardasha periods"],
+ ["8. RUNNING DASHA INTERPRETATION","How the active planetary periods may shape your year"],
+ ["9. SADE SATI & DHAIYA STATUS","Saturn relative to your natal Moon"],
+ ["10. IMPORTANT PLANETARY TRANSITS OF 2027","Verified movements and dates only"],
+ ["11. IMPORTANT NATAL ACTIVATIONS","Chart areas activated by verified periods and movements"],
+ ["12. PERSONALIZED 2027 PREDICTIONS","Your annual themes and transitions"],
+ ["13. CAREER, BUSINESS & SUCCESS","Professional direction and responsibilities"],
+ ["14. MONEY & FINANCES / LOVE & RELATIONSHIPS","Resources, income and partnership patterns"],
+ ["15. FAMILY & HOME / EDUCATION & LEARNING","Domestic life and development"],
+ ["16. HEALTH & WELLNESS / SPIRITUAL GROWTH","Non-diagnostic wellbeing and inner development"],
+ ["17. MAJOR EVENTS & TURNING POINTS","Important periods and possible developments"],
+ ["18. REMEDIES & PRACTICAL GUIDANCE","Grounded, optional practices"],
+ ["19. TAROT GUIDANCE FOR 2027 · I","Annual overview and career"],
+ ["20. TAROT GUIDANCE FOR 2027 · II","Money and relationships"],
+ ["21. TAROT GUIDANCE FOR 2027 · III","Family and education"],
+ ["22. TAROT GUIDANCE FOR 2027 · IV","Wellness and spiritual growth"],
+ ["23. TAROT GUIDANCE FOR 2027 · V","Major events and important periods"],
+ ["24. TAROT GUIDANCE FOR 2027 · VI","Practical guidance and final advice"],
+ ["25. YOUR 2027: THE BIGGER PICTURE","A balanced summary of the year"],
+ ["26. A PERSONAL NOTE FROM KHYATI","A closing message from Khyati's Taroverse"]
 ];
 const clean=v=>String(v==null?"":typeof v==="object"?JSON.stringify(v):v).normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^\x20-\x7E\u00A0-\u00FF\r\n\t]/g," ");
 const s=v=>v==null?"":typeof v==="string"?v:Array.isArray(v)?v.map(s).join(", "):typeof v==="object"?JSON.stringify(v):String(v);
@@ -66,6 +78,93 @@ function drawChart(doc,data,y){
  doc.fillColor(C.muted).font("Helvetica").fontSize(7).text(ps.length?"Planet names are plotted only where the provider explicitly supplied a house number.":"No explicit house mapping was detected. Placements are not guessed; see the provider data in the admin record.",43,y+h+14,{width:509,height:30});
  return ps;
 }
+
+function makeAstroTarotPdf(report){return new Promise((resolve,reject)=>{
+ const doc=new PDFDocument({size:"A4",margin:0,bufferPages:true,info:{Title:"Astro Tarot 2027 Report",Author:"Khyati's Taroverse"}});
+ const chunks=[];doc.on("data",x=>chunks.push(x));doc.on("end",()=>resolve(Buffer.concat(chunks)));doc.on("error",reject);
+ const p=report.profile||{},ch=report.chart||{},ai=report.interpretation||{},d1=ch.rasi||{},d9=ch.navamsha||{},dasha=ch.dasha||{};
+ const cards=Array.isArray(ai.tarotCards)?ai.tarotCards:[],raw=Array.isArray(report.tarotCards)?report.tarotCards:[];
+ const val=(x)=>x==null?"Not available in supplied data":Array.isArray(x)?x.join("\n\n"):String(x);
+ const section=(n,title,body,y=145,h=580)=>{base(doc,n);para(doc,title,val(body),y,h);};
+ const listRows=(arr,keys)=>Array.isArray(arr)?arr.map(o=>keys.map(k=>o?.[k]??"—")):[];
+ // 1 cover
+ bg(doc,1);doc.save().strokeColor(C.gold).lineWidth(1.5).rect(30,48,W-60,H-96).stroke();doc.save().fillColor(C.navy2).opacity(.93).rect(42,145,W-84,410).fill().restore();doc.save().strokeColor(C.teal).lineWidth(3).moveTo(43,151).lineTo(43,549).stroke().restore();
+ doc.fillColor(C.gold).font("Times-Bold").fontSize(11).text("KHYATI'S TAROVERSE",55,178,{width:W-110,align:"center"});
+ doc.fillColor("#fff").font("Times-Bold").fontSize(28).text("ASTRO TAROT 2027",55,238,{width:W-110,align:"center"});
+ doc.fillColor(C.gold).font("Times-Bold").fontSize(17).text("PERSONALIZED ASTRO AND TAROT GUIDANCE",55,284,{width:W-110,align:"center"});
+ doc.fillColor("#eee2f1").font("Times-Roman").fontSize(9).text("PARASHARI VEDIC ASTROLOGY · LAHIRI / CHITRAPAKSHA · 12-CARD TAROT",55,328,{width:W-110,align:"center"});
+ doc.fillColor(C.gold).font("Times-Bold").fontSize(9).text("PREPARED FOR",55,391,{width:W-110,align:"center"});
+ doc.fillColor("#fff").font("Times-Bold").fontSize(23).text(clean(p.name||"Client"),55,417,{width:W-110,align:"center"});
+ doc.fillColor("#eee2f1").font("Times-Roman").fontSize(10).text(clean([p.dob,p.time].filter(Boolean).join(" · ")),55,459,{width:W-110,align:"center"});
+ doc.text(clean(p.resolvedPlace||p.place||""),55,480,{width:W-110,align:"center"});
+ doc.fillColor("#e8d8ed").font("Times-Italic").fontSize(8).text("A reflective guide combining your natal chart, planetary timing and twelve Tarot cards.",55,515,{width:W-110,align:"center"});
+ doc.fillColor(C.gold).font("Helvetica").fontSize(7).text("YOUR CHART · YOUR CARDS · YOUR 2027",55,700,{width:W-110,align:"center"});
+ // 2 profile
+ base(doc,2);let y=heading(doc,"CLIENT & BIRTH PROFILE",145);
+ y=table(doc,["BIRTH DETAIL","INFORMATION"],[["Client name",p.name],["Date of birth",p.dob],["Birth time",p.time],["Birthplace",p.place],["Resolved birthplace",p.resolvedPlace||p.place],["Latitude / longitude",[p.latitude,p.longitude].filter(v=>v!=null).join(" / ")],["Time zone",p.timezoneName||p.timezone],["Ayanamsha","N.C. Lahiri / Chitrapaksha"]],y,[155,354],29,7);
+ para(doc,"PERSONAL CHART PROFILE",ai.clientProfileInterpretation||ai.lagnaInterpretation,y+10,220);
+ // 3 D1
+ base(doc,3);drawChart(doc,d1,155);para(doc,"KEY NATAL PLACEMENTS",ai.d1KeyPlacements||ai.lagnaInterpretation,545,150);
+ // 4 D9 and positions
+ base(doc,4);drawChart(doc,d9,140);
+ const pp=listRows(ai.planetaryPositions,["planet","d1Sign","degree","house","nakshatraPada","starLord","d9Sign"]);
+ if(pp.length)table(doc,["PLANET","D1 SIGN","DEGREE","HOUSE","NAKSHATRA / PADA","STAR LORD","D9"],pp.slice(0,10),505,[48,57,48,37,112,65,47],18,5.4);
+ else para(doc,"PLANETARY POSITIONS", "Detailed D1/D9 cross-reference was not supplied in the interpretation data. See raw provider calculations in the admin record.",510,140);
+ // 5 conditions
+ base(doc,5);const cond=listRows(ai.planetaryConditions,["planet","motion","combustion","dignity","interpretation"]);
+ if(cond.length)table(doc,["PLANET","MOTION","COMBUSTION","DIGNITY / CONDITION","INTERPRETIVE NOTE"],cond.slice(0,10),145,[55,65,75,125,189],40,5.8);
+ else para(doc,"PLANETARY CONDITIONS", "Motion, combustion and dignity can only be stated when explicitly verified in the calculation data. Missing conditions are not inferred.",145,180);
+ // 6 house lords
+ section(6,"HOUSE-LORD SYNTHESIS",ai.houseLordSynthesis);
+ // 7 relationship maturity
+ section(7,"NAVAMSHA & RELATIONSHIP MATURITY",ai.relationshipMaturity||ai.navamshaInterpretation);
+ // 8 dasha timeline
+ base(doc,8);const ds=listRows(ai.dashaTimeline,["period","begins","ends","focus"]);
+ if(ds.length)table(doc,["PERIOD","BEGINS","ENDS","FOCUS YOU SHOULD HAVE"],ds,145,[105,90,90,224],34,6.1);
+ else para(doc,"VIMSHOTTARI DASHA: 2027 TIMELINE","Provider data did not establish the 2027 Mahadasha/Antardasha sequence and exact date ranges. No dates have been invented.",145,220);
+ // 9 dasha narrative
+ section(9,"RUNNING DASHA INTERPRETATION",ai.runningDashaInterpretation);
+ // 10 saturn status
+ base(doc,10);const sat=listRows(ai.sadeSatiDhaiya,["period","saturnTransit","fromMoon","sadeSati","dhaiya","indication"]);
+ if(sat.length)table(doc,["PERIOD","SATURN TRANSIT","FROM MOON","SADE SATI","DHAIYA","INDICATION"],sat,145,[70,100,65,75,65,134],40,5.7);
+ else para(doc,"SADE SATI & DHAIYA STATUS","The supplied calculation payload does not include a verified 2027 Saturn transit dataset and natal-Moon comparison. Status is therefore unconfirmed.",145,220);
+ // 11 transits
+ base(doc,11);const tr=listRows(ai.transits2027,["movement","date","sign","influence"]);
+ if(tr.length)table(doc,["PLANETARY MOVEMENT","DATE","SIGN","WHAT IT MAY INFLUENCE"],tr,145,[145,75,75,214],36,6);
+ else para(doc,"IMPORTANT PLANETARY TRANSITS OF 2027","Verified 2027 ingress and retrograde dates were not supplied by the calculation provider. No transit dates or sign changes are fabricated.",145,240);
+ // 12 activations
+ section(12,"IMPORTANT NATAL ACTIVATIONS",ai.natalActivations);
+ // 13 annual
+ section(13,"YOUR PERSONALIZED 2027 PREDICTIONS",ai.annualPredictions);
+ // 14 career
+ section(14,"CAREER, BUSINESS & SUCCESS",ai.career);
+ // 15 finance/relationships
+ base(doc,15);para(doc,"MONEY & FINANCES",ai.finance,145,270);para(doc,"LOVE & RELATIONSHIPS",ai.relationships,430,260);
+ // 16 family/education
+ base(doc,16);para(doc,"FAMILY & HOME",ai.familyHome,145,270);para(doc,"EDUCATION & LEARNING",ai.education,430,260);
+ // 17 wellness/spiritual
+ base(doc,17);para(doc,"HEALTH & WELLNESS",ai.wellness,145,270);para(doc,"SPIRITUAL GROWTH",ai.spiritualGrowth,430,260);
+ // 18 turning points
+ base(doc,18);para(doc,"MAJOR EVENTS & TURNING POINTS",ai.majorTurningPoints,145,240);
+ const ip=listRows(ai.importantPeriods,["period","focus"]);if(ip.length)table(doc,["PERIOD","MAIN FOCUS"],ip.slice(0,8),405,[145,364],30,6.5);
+ // 19 remedies
+ base(doc,19);para(doc,"PERSONALIZED REMEDIES",ai.remedies,145,255);para(doc,"PRACTICAL GUIDANCE",ai.practicalGuidance,420,260);
+ // 20-25 Tarot, two cards per page
+ for(let page=0;page<6;page++){base(doc,20+page);for(let j=0;j<2;j++){const index=page*2+j;const card=cards[index]||{};const supplied=raw[index]||{};const y0=145+j*300;const cardName=card.cardName||supplied.cardName||"Card details unavailable";const orientation=card.orientation||supplied.orientation||"upright";const pos=card.position||index+1;
+  doc.save().fillColor(C.lav2).strokeColor("#d9c7df").roundedRect(43,y0,509,278,8).fillAndStroke().restore();
+  doc.fillColor(C.purple).font("Times-Bold").fontSize(11).text(String(pos)+". "+clean(cardName)+(orientation==="reversed"?" · REVERSED":" · UPRIGHT"),55,y0+12,{width:485,height:20});
+  doc.fillColor(C.gold).font("Helvetica-Bold").fontSize(7).text(clean(card.lifeArea||["Annual Overview","Career, Business & Success","Money & Finance","Love & Relationships","Family & Home","Education & Learning","Health & Wellness","Spiritual Growth","Major Events","Important Periods","Practical Guidance","Final Advice"][index]),55,y0+36,{width:485,height:14});
+  const textBody=[["INTERPRETATION",card.interpretation],["ASTROLOGY CONNECTION",card.astrologyConnection],["TIMING CONNECTION",card.timingConnection],["PREDICTION",card.prediction]];
+  let yy=y0+60;textBody.forEach(([label,body])=>{doc.fillColor(C.purple).font("Times-Bold").fontSize(8).text(label,55,yy,{width:485,height:12});yy+=13;doc.fillColor(C.ink).font("Helvetica").fontSize(7.2).text(clean(val(body)),55,yy,{width:485,height:48,lineGap:2,ellipsis:true});yy+=52;});
+ }}
+ // 26 summary
+ base(doc,26);para(doc,"YOUR 2027: THE BIGGER PICTURE",ai.biggerPicture,145,175);
+ const out=listRows(ai.outlookTable,["area","outlook"]);if(out.length)table(doc,["AREA","YOUR 2027 OUTLOOK"],out.slice(0,8),350,[135,374],32,6.5);
+ // 27 note
+ base(doc,27);para(doc,"A PERSONAL NOTE FROM KHYATI",ai.personalNote||"May 2027 bring you clarity, confidence and the patience to take each step with awareness. Trust your ability to learn, adapt and make grounded choices.",145,260);
+ card(doc,"KHYATI'S TAROVERSE","WhatsApp: +91 9157122321\nEmail: khyatistaroverse@gmail.com",445,95);
+ doc.end();
+});}
 function makePdf(report){return new Promise((resolve,reject)=>{
  const doc=new PDFDocument({size:"A4",margin:0,bufferPages:true,info:{Title:"Cosmic Shaastra Vedic Astrology Report",Author:"Cosmic Shaastra"}});
  const chunks=[];doc.on("data",c=>chunks.push(c));doc.on("end",()=>resolve(Buffer.concat(chunks)));doc.on("error",reject);
@@ -110,6 +209,6 @@ function makePdf(report){return new Promise((resolve,reject)=>{
 });}
 export default async function handler(req,res){
  res.setHeader("Cache-Control","private, no-store");if(!isAdmin(req))return res.status(401).json({error:"Please sign in again."});if(req.method!=="GET")return res.status(405).json({error:"Method not allowed"});
- try{const report=await readReport(String(req.query.id||""));if(!report)return res.status(404).json({error:"Report not found. Refresh the report list and try again."});const buffer=await makePdf(report);const safeName=String(report.profile?.name||"report").normalize("NFKD").replace(/[^a-z0-9-_]/gi,"_").slice(0,40)||"report";res.statusCode=200;res.setHeader("Content-Type","application/pdf");res.setHeader("Content-Length",String(buffer.length));res.setHeader("Content-Disposition","attachment; filename=\""+safeName+"-cosmic-shaastra.pdf\"");return res.end(buffer);}
+ try{const report=await readReport(String(req.query.id||""));if(!report)return res.status(404).json({error:"Report not found. Refresh the report list and try again."});const buffer=await makeAstroTarotPdf(report);const safeName=String(report.profile?.name||"report").normalize("NFKD").replace(/[^a-z0-9-_]/gi,"_").slice(0,40)||"report";res.statusCode=200;res.setHeader("Content-Type","application/pdf");res.setHeader("Content-Length",String(buffer.length));res.setHeader("Content-Disposition","attachment; filename=\""+safeName+"-cosmic-shaastra.pdf\"");return res.end(buffer);}
  catch(error){console.error("PDF generation failed",error);if(!res.headersSent)return res.status(500).json({error:"PDF generation failed. Please retry or contact the administrator."});return res.end();}
 }

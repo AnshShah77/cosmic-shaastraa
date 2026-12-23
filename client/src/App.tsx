@@ -43,7 +43,6 @@ export default function App() {
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [selected, setSelected] = useState<Report | null>(null);
   const [form, setForm] = useState<BirthForm>(emptyForm);
-  const [tarotCards, setTarotCards] = useState<TarotInput[]>(Array.from({length:12},(_,i)=>({position:i+1,cardName:"",orientation:"upright"})));
   const [creating, setCreating] = useState(false);
   const [generatingAi, setGeneratingAi] = useState(false);
   const [loadingReport, setLoadingReport] = useState(false);
@@ -96,10 +95,9 @@ export default function App() {
   async function createReport(event: FormEvent) {
     event.preventDefault(); setCreating(true); setError(""); setToast("");
     try {
-      const data = await request<{report: ReportRow}>("/api/reports", { method: "POST", body: JSON.stringify({...form, tarotCards}) });
+      const data = await request<{report: ReportRow}>("/api/reports", { method: "POST", body: JSON.stringify({name:form.name,dob:form.dob,time:form.time,place:form.place}) });
       setToast("Chart calculated and AI interpretation generated.");
       setForm(emptyForm);
-      setTarotCards(Array.from({length:12},(_,i)=>({position:i+1,cardName:"",orientation:"upright"})));
       await loadReports();
       await loadReport(data.report.id);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not generate the report."); }
@@ -202,9 +200,7 @@ export default function App() {
             <div className="field"><label>Date of birth</label><div className="input-icon"><CalendarDays size={15}/><input type="date" value={form.dob} onChange={e=>setForm({...form,dob:e.target.value})} required/></div></div>
             <div className="field"><label>Time of birth (local)</label><div className="input-icon"><Clock3 size={15}/><input type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})} required/></div></div>
             <div className="field full-field"><label>Birthplace</label><div className="input-icon"><MapPin size={15}/><input value={form.place} onChange={e=>setForm({...form,place:e.target.value})} placeholder="City, state/region, country" required maxLength={120}/></div></div>
-            <div className="field full-field"><label>Report language</label><select value={form.language} onChange={e=>setForm({...form,language:e.target.value})}><option>English</option><option>Hindi</option><option>Gujarati</option></select></div>
-            <div className="field full-field"><label>12-card Tarot spread · Enter cards in exact reading order</label><p className="muted">The positions are fixed: annual overview, career, money, love, family, education, wellness, spirituality, major events, important periods, practical guidance and final advice.</p></div>
-            {tarotCards.map((card,index)=><div className="field full-field" key={card.position}><label>{String(card.position).padStart(2,"0")}. {["Annual Overview","Career, Business & Success","Money & Finance","Love & Relationships","Family & Home","Education & Learning","Health & Wellness","Spiritual Growth","Major Events","Important Periods","Practical Guidance","Final Advice"][index]}</label><div className="birth-form"><input value={card.cardName} onChange={e=>setTarotCards(prev=>prev.map((item,i)=>i===index?{...item,cardName:e.target.value}:item))} placeholder="Exact Tarot card name" required maxLength={80}/><select value={card.orientation} onChange={e=>setTarotCards(prev=>prev.map((item,i)=>i===index?{...item,orientation:e.target.value as "upright"|"reversed"}:item))}><option value="upright">Upright</option><option value="reversed">Reversed</option></select></div></div>)}
+            <div className="coordinate-hint">Your 12-card Tarot spread is drawn automatically for each new report.</div>
             <div className="coordinate-hint">Coordinates and the birth-time UTC offset are resolved automatically from the birthplace. Location lookup: Open-Meteo / GeoNames.</div>
             <button className="primary full generate-btn" type="submit" disabled={creating}>{creating ? <><span className="spinner"/>Calculating chart & generating 12-card reading…</> : <><Sparkles size={16}/>Generate Astro Tarot 2027 report <ChevronRight size={16}/></>}</button>
             <p className="privacy-note"><ShieldCheck size={13}/> Birth details and reports are stored in private, access-controlled storage.</p>

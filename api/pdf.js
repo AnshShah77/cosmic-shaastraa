@@ -89,7 +89,7 @@ function makePdf(report){return new Promise((resolve,reject)=>{
  // 7 Dasha
  base(doc,7);para(doc,"MAHADASHA OVERVIEW",ai.dashaOverview,145,165);para(doc,"PROVIDER VIMSHOTTARI DATA",JSON.stringify(dasha,null,2),330,340);
  // 8 antardasha
- base(doc,8);const periods=Array.isArray(ai.importantPeriods)?ai.importantPeriods:[];if(periods.length)table(doc,["PERIOD","DATES","GUIDANCE"],periods.slice(0,12).map(x=>[x.period,x.dates,x.guidance]),43,145,[105,105,299],38,6.7);para(doc,"TIMING INTERPRETATION",ai.dashaOverview,560,150);
+ base(doc,8);const periods=Array.isArray(ai.importantPeriods)?ai.importantPeriods:[];if(periods.length)table(doc,["PERIOD","DATES","GUIDANCE"],periods.slice(0,12).map(x=>[x.period,x.dates,x.guidance]),145,[105,105,299],38,6.7);para(doc,"TIMING INTERPRETATION",ai.dashaOverview,560,150);
  // 9 transit
  base(doc,9);para(doc,"TRANSIT & SATURN CYCLE ANALYSIS",ai.transitAnalysis||"Transit calculations were not supplied. No transit dates, Sade Sati status or Saturn-cycle claims are included unless verified calculation data is available.",145,210);para(doc,"DATA LIMITATIONS",(ai.limitations||[]).join("\n\n"),375,230);
  // 10 annual
@@ -103,7 +103,7 @@ function makePdf(report){return new Promise((resolve,reject)=>{
  // 14 education, wellness, spirituality
  base(doc,14);para(doc,"EDUCATION & LEARNING",ai.education,145,155);para(doc,"HEALTH & WELLNESS",ai.wellness,310,155);para(doc,"SPIRITUAL GROWTH",ai.spiritualGrowth,475,145);
  // 15 yogas & guidance
- base(doc,15);const yogas=Array.isArray(ai.yogas)?ai.yogas:[];if(yogas.length)table(doc,["YOGA / COMBINATION","STATUS","INTERPRETATION"],yogas.slice(0,7).map(z=>[z.name,z.verified?"Verified from supplied data":"Not verified",z.interpretation]),43,145,[130,100,279],42,6.4);else para(doc,"YOGAS & COMBINATIONS","No specific yoga is confirmed in the structured interpretation. A yoga is described only when all required chart conditions are verified.",145,135);para(doc,"PRACTICAL GUIDANCE",(ai.practicalGuidance||[]).map(x=>"• "+x).join("\n"),455,180);
+ base(doc,15);const yogas=Array.isArray(ai.yogas)?ai.yogas:[];if(yogas.length)table(doc,["YOGA / COMBINATION","STATUS","INTERPRETATION"],yogas.slice(0,7).map(z=>[z.name,z.verified?"Verified from supplied data":"Not verified",z.interpretation]),145,[130,100,279],42,6.4);else para(doc,"YOGAS & COMBINATIONS","No specific yoga is confirmed in the structured interpretation. A yoga is described only when all required chart conditions are verified.",145,135);para(doc,"PRACTICAL GUIDANCE",(ai.practicalGuidance||[]).map(x=>"• "+x).join("\n"),455,180);
  // 16 summary
  base(doc,16);para(doc,"THE BIGGER PICTURE",ai.closingSummary||ai.executiveSummary,145,175);table(doc,["LIFE AREA","REPORT TAKEAWAY"],[["Career",s(ai.career).slice(0,145)],["Finance",s(ai.finance).slice(0,145)],["Relationships",s(ai.relationships).slice(0,145)],["Family & home",s(ai.familyHome).slice(0,145)],["Education",s(ai.education).slice(0,145)],["Wellness",s(ai.wellness).slice(0,145)]],355,[112,397],38,6.5);para(doc,"IMPORTANT LIMITATIONS",(ai.limitations||[]).join(" · ")||"Traditional astrological perspectives, not scientifically established predictions.",635,100);
  doc.end();

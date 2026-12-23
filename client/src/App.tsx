@@ -15,6 +15,7 @@ type Report = ReportRow & {
   interpretation?: Record<string, unknown> | null;
   generationStatus?: string;
 };
+type TarotInput = { position: number; cardName: string; orientation: "upright" | "reversed" };
 type BirthForm = {
   name: string; dob: string; time: string; place: string;
   reportType: string; language: string;
@@ -42,6 +43,7 @@ export default function App() {
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [selected, setSelected] = useState<Report | null>(null);
   const [form, setForm] = useState<BirthForm>(emptyForm);
+  const [tarotCards, setTarotCards] = useState<TarotInput[]>(Array.from({length:12},(_,i)=>({position:i+1,cardName:"",orientation:"upright"})));
   const [creating, setCreating] = useState(false);
   const [generatingAi, setGeneratingAi] = useState(false);
   const [loadingReport, setLoadingReport] = useState(false);
@@ -94,9 +96,10 @@ export default function App() {
   async function createReport(event: FormEvent) {
     event.preventDefault(); setCreating(true); setError(""); setToast("");
     try {
-      const data = await request<{report: ReportRow}>("/api/reports", { method: "POST", body: JSON.stringify(form) });
+      const data = await request<{report: ReportRow}>("/api/reports", { method: "POST", body: JSON.stringify({...form, tarotCards}) });
       setToast("Chart calculated and AI interpretation generated.");
       setForm(emptyForm);
+      setTarotCards(Array.from({length:12},(_,i)=>({position:i+1,cardName:"",orientation:"upright"})));
       await loadReports();
       await loadReport(data.report.id);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not generate the report."); }
@@ -154,7 +157,7 @@ export default function App() {
   if (checking) return <div className="loading-screen"><Sparkles/><span>Preparing your workspace…</span></div>;
   if (!authenticated) return <div className="login-shell">
     <div className="login-art"><div className="brand"><span className="brand-mark"><Stars size={19}/></span>Cosmic <b>Shaastra</b></div>
-      <div className="art-center"><div className="orbital"><span>✦</span></div><p>VEDIC WISDOM, BEAUTIFULLY PRESENTED</p><h1>A more thoughtful<br/>way to read the stars.</h1><small>Private workspace for personalized Parashari astrology reports.</small></div>
+      <div className="art-center"><div className="orbital"><span>✦</span></div><p>VEDIC WISDOM, BEAUTIFULLY PRESENTED</p><h1>A more thoughtful<br/>way to read the stars.</h1><small>Private workspace for personalized Astro Tarot 2027 reports.</small></div>
       <div className="login-foot">LAHIRI · CHITRAPAKSHA · PARASHARI</div>
     </div>
     <form className="login-card" onSubmit={signIn}>
@@ -171,7 +174,7 @@ export default function App() {
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark"><Stars size={19}/></span><span>Cosmic <b>Shaastra</b></span></div>
-      <div className="workspace-label">WORKSPACE</div>
+      <div className="workspace-label">Khyati’s Taroverse · Admin</div>
       <div className="nav-link active"><BookOpen size={17}/> Reports</div>
       <div className="sidebar-note"><div className="note-icon"><Sparkles size={16}/></div><b>Parashari system</b><span>Lahiri / Chitrapaksha ayanamsha</span></div>
       <div className="sidebar-bottom"><div className="admin-mini"><div className="admin-avatar">A</div><div><b>Administrator</b><span>Single-admin workspace</span></div></div><button className="logout" onClick={signOut}><LogOut size={16}/>Sign out</button></div>
@@ -182,7 +185,7 @@ export default function App() {
         <div className="top-status"><span className={navamshaConfigured ? "dot green" : "dot"}/>{navamshaConfigured ? "Navamsha key configured" : "Navamsha not configured"}<span className="divider-v"/><span className={storageConfigured ? "dot green" : "dot"}/>{storageConfigured ? "Private storage ready" : "Storage unavailable"}</div>
       </header>
       <section className="hero">
-        <div><p className="eyebrow gold">VEDIC ASTROLOGY · PARASHARI</p><h2>Every chart tells a story.<br/><i>Begin with the birth details.</i></h2><p className="hero-desc">Generate a structured D1 Rashi chart, D9 Navamsha and Vimshottari Dasha report with verified chart calculations.</p></div>
+        <div><p className="eyebrow gold">ASTROLOGY · TAROT · 2027</p><h2>Your stars and cards.<br/><i>One year, thoughtfully explored.</i></h2><p className="hero-desc">Create a 27-page Astro Tarot 2027 report with verified birth-chart calculations and your exact 12-card Tarot spread.</p></div>
         <div className="hero-mandala"><div className="mandala-ring ring-a"/><div className="mandala-ring ring-b"/><div className="mandala-core">ॐ</div></div>
       </section>
       <section className="stat-row">
@@ -193,16 +196,17 @@ export default function App() {
       {(toast || error) && <div className={error ? "notice error-notice" : "notice"}>{error || toast}<button onClick={()=>{setToast("");setError("");}}><X size={15}/></button></div>}
       <div className="content-grid">
         <section className="panel create-panel">
-          <div className="panel-head"><div><p className="eyebrow">NEW CALCULATION</p><h3>Create a birth report</h3></div><span className="step-chip">01 / INPUT</span></div>
+          <div className="panel-head"><div><p className="eyebrow">NEW REPORT</p><h3>Astro Tarot 2027</h3></div><span className="step-chip">27 PAGES</span></div>
           <form onSubmit={createReport} className="birth-form">
             <div className="field full-field"><label>Full name</label><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Name on the report" required maxLength={100}/></div>
             <div className="field"><label>Date of birth</label><div className="input-icon"><CalendarDays size={15}/><input type="date" value={form.dob} onChange={e=>setForm({...form,dob:e.target.value})} required/></div></div>
             <div className="field"><label>Time of birth (local)</label><div className="input-icon"><Clock3 size={15}/><input type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})} required/></div></div>
             <div className="field full-field"><label>Birthplace</label><div className="input-icon"><MapPin size={15}/><input value={form.place} onChange={e=>setForm({...form,place:e.target.value})} placeholder="City, state/region, country" required maxLength={120}/></div></div>
-            <div className="field"><label>Report language</label><select value={form.language} onChange={e=>setForm({...form,language:e.target.value})}><option>English</option><option>Hindi</option><option>Gujarati</option></select></div>
-            <div className="field full-field"><label>Report type</label><select value={form.reportType} onChange={e=>setForm({...form,reportType:e.target.value})}><option>Complete birth chart</option><option>Birth chart overview</option><option>Career insights</option><option>Marriage and relationships</option><option>Annual overview</option></select></div>
+            <div className="field full-field"><label>Report language</label><select value={form.language} onChange={e=>setForm({...form,language:e.target.value})}><option>English</option><option>Hindi</option><option>Gujarati</option></select></div>
+            <div className="field full-field"><label>12-card Tarot spread · Enter cards in exact reading order</label><p className="muted">The positions are fixed: annual overview, career, money, love, family, education, wellness, spirituality, major events, important periods, practical guidance and final advice.</p></div>
+            {tarotCards.map((card,index)=><div className="field full-field" key={card.position}><label>{String(card.position).padStart(2,"0")}. {["Annual Overview","Career, Business & Success","Money & Finance","Love & Relationships","Family & Home","Education & Learning","Health & Wellness","Spiritual Growth","Major Events","Important Periods","Practical Guidance","Final Advice"][index]}</label><div className="birth-form"><input value={card.cardName} onChange={e=>setTarotCards(prev=>prev.map((item,i)=>i===index?{...item,cardName:e.target.value}:item))} placeholder="Exact Tarot card name" required maxLength={80}/><select value={card.orientation} onChange={e=>setTarotCards(prev=>prev.map((item,i)=>i===index?{...item,orientation:e.target.value as "upright"|"reversed"}:item))}><option value="upright">Upright</option><option value="reversed">Reversed</option></select></div></div>)}
             <div className="coordinate-hint">Coordinates and the birth-time UTC offset are resolved automatically from the birthplace. Location lookup: Open-Meteo / GeoNames.</div>
-            <button className="primary full generate-btn" type="submit" disabled={creating}>{creating ? <><span className="spinner"/>Calculating D1, D9 & Dasha…</> : <><Sparkles size={16}/>Generate astrology report <ChevronRight size={16}/></>}</button>
+            <button className="primary full generate-btn" type="submit" disabled={creating}>{creating ? <><span className="spinner"/>Calculating chart & generating 12-card reading…</> : <><Sparkles size={16}/>Generate Astro Tarot 2027 report <ChevronRight size={16}/></>}</button>
             <p className="privacy-note"><ShieldCheck size={13}/> Birth details and reports are stored in private, access-controlled storage.</p>
           </form>
         </section>

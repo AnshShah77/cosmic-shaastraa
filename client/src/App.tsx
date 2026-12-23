@@ -130,7 +130,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${selected.profile.name.replace(/[^a-z0-9-_]/gi, "_")}-cosmic-shaastra.pdf`;
+      anchor.download = `${selected.profile.name.replace(/[^a-z0-9-_]/gi, "_")}-astro-tarot-2027.pdf`;
       document.body.appendChild(anchor); anchor.click(); anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
       setToast("PDF downloaded successfully.");
@@ -156,7 +156,7 @@ export default function App() {
 
   if (checking) return <div className="loading-screen"><Sparkles/><span>Preparing your workspace…</span></div>;
   if (!authenticated) return <div className="login-shell">
-    <div className="login-art"><div className="brand"><span className="brand-mark"><Stars size={19}/></span>Cosmic <b>Shaastra</b></div>
+    <div className="login-art"><div className="brand"><span className="brand-mark"><Stars size={19}/></span>Khyati’s <b>Taroverse</b></div>
       <div className="art-center"><div className="orbital"><span>✦</span></div><p>VEDIC WISDOM, BEAUTIFULLY PRESENTED</p><h1>A more thoughtful<br/>way to read the stars.</h1><small>Private workspace for personalized Astro Tarot 2027 reports.</small></div>
       <div className="login-foot">LAHIRI · CHITRAPAKSHA · PARASHARI</div>
     </div>
@@ -173,7 +173,7 @@ export default function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark"><Stars size={19}/></span><span>Cosmic <b>Shaastra</b></span></div>
+      <div className="brand"><span className="brand-mark"><Stars size={19}/></span><span>Khyati’s <b>Taroverse</b></span></div>
       <div className="workspace-label">Khyati’s Taroverse · Admin</div>
       <div className="nav-link active"><BookOpen size={17}/> Reports</div>
       <div className="sidebar-note"><div className="note-icon"><Sparkles size={16}/></div><b>Parashari system</b><span>Lahiri / Chitrapaksha ayanamsha</span></div>
@@ -230,7 +230,7 @@ export default function App() {
           </div>}
         </section>
       </div>
-      <footer className="app-footer"><span>Cosmic Shaastra · Private admin workspace</span><span><Languages size={13}/> English · Hindi · Gujarati preference</span></footer>
+      <footer className="app-footer"><span>Khyati’s Taroverse · Private admin workspace</span><span><Languages size={13}/> English · Hindi · Gujarati preference</span></footer>
     </main>
   </div>;
 }

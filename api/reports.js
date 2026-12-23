@@ -23,6 +23,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return fail(res, 405, "Method not allowed");
   try {
     const body = req.body || {};
+    const tarotCards = Array.isArray(body.tarotCards) ? body.tarotCards : [];
     const name = String(body.name || "").trim();
     const place = String(body.place || "").trim();
     const dob = String(body.dob || "");
@@ -30,6 +31,9 @@ export default async function handler(req, res) {
     if (!name || name.length > 100 || !place || place.length > 160 ||
         !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !/^\d{2}:\d{2}$/.test(time)) {
       return fail(res, 400, "Enter a valid name, birth date, birth time and birthplace.");
+    }
+    if (tarotCards.length !== 12 || tarotCards.some((card, index) => !card || Number(card.position) !== index + 1 || !String(card.cardName || "").trim() || !["upright","reversed"].includes(card.orientation || "upright"))) {
+      return fail(res, 400, "Enter exactly 12 Tarot cards in positions 1–12, with each card name and orientation.");
     }
 
     // Resolve coordinates and the historical UTC offset from the birthplace and local birth time.
@@ -54,7 +58,9 @@ export default async function handler(req, res) {
         timezone: location.timezone,
         timezoneName: location.timezoneName
       },
-      reportType: String(body.reportType || "Birth chart overview"),
+      reportType: "ASTRO TAROT 2027 REPORT",
+      targetYear: 2027,
+      tarotCards: tarotCards.map((card, index) => ({ position: index + 1, cardName: String(card.cardName).trim(), orientation: card.orientation || "upright" })),
       language: ["English", "Hindi", "Gujarati"].includes(body.language) ? body.language : "English",
       status: "Ready for review",
       createdAt: new Date().toISOString(),

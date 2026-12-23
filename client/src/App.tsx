@@ -15,7 +15,6 @@ type Report = ReportRow & {
   interpretation?: Record<string, unknown> | null;
   generationStatus?: string;
 };
-type TarotInput = { position: number; cardName: string; orientation: "upright" | "reversed" };
 type BirthForm = {
   name: string; dob: string; time: string; place: string;
   reportType: string; language: string;

@@ -62,7 +62,7 @@ function base(doc,n){
  doc.text(String(n),W-57,H-34,{width:18,align:"right"});
 }
 function heading(doc,t,y){doc.fillColor(C.purple).font("Times-Bold").fontSize(10.5).text(t,43,y,{width:509,height:15});doc.save().strokeColor(C.gold).moveTo(43,y+17).lineTo(552,y+17).stroke().restore();return y+25;}
-function para(doc,t,body,y,h){doc.fillColor(C.purple).font("Times-Bold").fontSize(10).text(clean(t),43,y,{width:509,height:15});doc.fillColor(C.ink).font("Helvetica").fontSize(8.2).text(clean(s(body)||"Not available in the supplied calculation data."),43,y+19,{width:509,height:h-20,lineGap:3,ellipsis:true});}
+function para(doc,t,body,y,h){doc.fillColor(C.purple).font("Times-Bold").fontSize(11).text(clean(t),43,y,{width:509,height:16});doc.fillColor(C.ink).font("Helvetica").fontSize(9.2).text(clean(s(body)||"Not available in the supplied calculation data."),43,y+22,{width:509,height:h-23,lineGap:4.2,ellipsis:true});}
 function card(doc,t,b,y,h=68){doc.save().fillColor(C.lav2).strokeColor("#d9c7df").roundedRect(43,y,509,h,7).fillAndStroke().restore();doc.fillColor(C.purple).font("Times-Bold").fontSize(9).text(clean(t),54,y+8,{width:487,height:14});doc.fillColor(C.ink).font("Helvetica").fontSize(7.6).text(clean(s(b)||"Not available in the supplied chart data."),54,y+26,{width:487,height:h-32,lineGap:2,ellipsis:true});}
 function table(doc,heads,rows,y,widths,rowH=25,font=6.8){
  const x=43,total=widths.reduce((a,b)=>a+b,0);doc.save().fillColor(C.navy).roundedRect(x,y,total,22,4).fill().restore();let xx=x;
@@ -150,12 +150,12 @@ function makeAstroTarotPdf(report){return new Promise((resolve,reject)=>{
  // 19 remedies
  base(doc,19);para(doc,"PERSONALIZED REMEDIES",ai.remedies,145,255);para(doc,"PRACTICAL GUIDANCE",ai.practicalGuidance,420,260);
  // 20-25 Tarot, two cards per page
- for(let page=0;page<6;page++){base(doc,20+page);for(let j=0;j<2;j++){const index=page*2+j;const card=cards[index]||{};const supplied=raw[index]||{};const y0=145+j*300;const cardName=card.cardName||supplied.cardName||"Card details unavailable";const orientation=card.orientation||supplied.orientation||"upright";const pos=card.position||index+1;
-  doc.save().fillColor(C.lav2).strokeColor("#d9c7df").roundedRect(43,y0,509,278,8).fillAndStroke().restore();
+ for(let page=0;page<6;page++){base(doc,20+page);for(let j=0;j<2;j++){const index=page*2+j;const card=cards[index]||{};const supplied=raw[index]||{};const y0=145+j*310;const cardName=card.cardName||supplied.cardName||"Card details unavailable";const orientation=card.orientation||supplied.orientation||"upright";const pos=card.position||index+1;
+  doc.save().fillColor(C.lav2).strokeColor("#d9c7df").roundedRect(43,y0,509,300,8).fillAndStroke().restore();
   doc.fillColor(C.purple).font("Times-Bold").fontSize(11).text(String(pos)+". "+clean(cardName)+(orientation==="reversed"?" · REVERSED":" · UPRIGHT"),55,y0+12,{width:485,height:20});
   doc.fillColor(C.gold).font("Helvetica-Bold").fontSize(7).text(clean(card.lifeArea||["Annual Overview","Career, Business & Success","Money & Finance","Love & Relationships","Family & Home","Education & Learning","Health & Wellness","Spiritual Growth","Major Events","Important Periods","Practical Guidance","Final Advice"][index]),55,y0+36,{width:485,height:14});
   const textBody=[["INTERPRETATION",card.interpretation],["ASTROLOGY CONNECTION",card.astrologyConnection],["TIMING CONNECTION",card.timingConnection],["PREDICTION",card.prediction]];
-  let yy=y0+60;textBody.forEach(([label,body])=>{doc.fillColor(C.purple).font("Times-Bold").fontSize(8).text(label,55,yy,{width:485,height:12});yy+=13;doc.fillColor(C.ink).font("Helvetica").fontSize(7.2).text(clean(val(body)),55,yy,{width:485,height:48,lineGap:2,ellipsis:true});yy+=52;});
+  let yy=y0+58;const bodyHeights=[65,38,32,50];textBody.forEach(([label,body],fieldIndex)=>{const bodyHeight=bodyHeights[fieldIndex];doc.fillColor(C.purple).font("Times-Bold").fontSize(8).text(label,55,yy,{width:485,height:12});yy+=13;doc.fillColor(C.ink).font("Helvetica").fontSize(7.5).text(clean(val(body)),55,yy,{width:485,height:bodyHeight,lineGap:2.2,ellipsis:true});yy+=bodyHeight+2;});
  }}
  // 26 summary
  base(doc,26);para(doc,"YOUR 2027: THE BIGGER PICTURE",ai.biggerPicture,145,175);

@@ -8,7 +8,7 @@
       "regions": [
         "bom1"
       ],
-      "maxDuration": 1500,
+      "maxDuration": 300,
       "includeFiles": "node_modules/pdfkit/**/*"
     }
   }
